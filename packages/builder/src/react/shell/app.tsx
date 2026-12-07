@@ -12,6 +12,7 @@ import { AdminContextProvider, useAdmin, hasPermission, makeErrorText, makeForma
 import type { AdminScreenProps, AdminUiExtension } from "./extension";
 import { CrashScreen, ForbiddenScreen, NotFoundScreen, ScreenBoundary } from "./feedback";
 import { AdminLayout } from "./layout";
+import { clientMediaAdapter } from "./media-adapter";
 import { shellMessagesFor } from "./messages";
 import { adminHref, createLocationStore, normalizeBase, pickText, PUBLIC_ROUTES, relativePath, resolveRoute, type CoreRouteName, type ResolvedRoute } from "./router";
 import { ForgotScreen, InviteScreen, LoginScreen, ResetScreen, SetupScreen } from "./screens/auth";
@@ -76,6 +77,12 @@ export function AdminApp({ basePath: baseProp = "/admin", apiBase = "/admin/api"
   const route = React.useMemo(() => resolveRoute(rel, extensions), [rel, extensions]);
 
   const Link = React.useMemo(() => makeLink(basePath, navigate), [basePath, navigate]);
+  const mediaOn = !!session?.features.media && !!session.user && hasPermission(session, "media.read");
+  const mediaWritable = !!session && hasPermission(session, "media.write");
+  const media = React.useMemo(
+    () => (mediaOn ? clientMediaAdapter(client, { apiBase, locale, writable: mediaWritable, pageHref: (id) => adminHref(basePath, `pages/${encodeURIComponent(id)}/edit`), ...(clientProp ? { fetchUploads: true } : {}) }) : undefined),
+    [mediaOn, mediaWritable, client, apiBase, locale, basePath, clientProp],
+  );
 
   const ctx: AdminContextValue | null = session
     ? {
@@ -94,6 +101,7 @@ export function AdminApp({ basePath: baseProp = "/admin", apiBase = "/admin/api"
         registry,
         ...(components ? { components } : {}),
         extensions,
+        ...(media ? { media } : {}),
         errorText: makeErrorText(locale, m.common.unknownError),
       }
     : null;
@@ -104,7 +112,7 @@ export function AdminApp({ basePath: baseProp = "/admin", apiBase = "/admin/api"
   else body = <Routed route={route} rel={rel} onError={onError} siteUrl={siteUrl} />;
 
   return (
-    <VamosProvider Link={Link} navigate={navigate} currentPath={loc.pathname} can={can} locale={locale} messages={kitMessages}>
+    <VamosProvider Link={Link} navigate={navigate} currentPath={loc.pathname} can={can} locale={locale} messages={kitMessages} media={media}>
       {ctx ? <AdminContextProvider value={ctx}>{body}</AdminContextProvider> : <Globals>{body}</Globals>}
     </VamosProvider>
   );

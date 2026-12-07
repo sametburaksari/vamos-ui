@@ -118,7 +118,7 @@ export function adminHref(basePath: string, rel = ""): string {
 }
 
 /** Localized text from `string | Record<locale, string>`. */
-export function pickText(v: string | Record<string, string> | undefined, locale: string): string {
+export function pickText(v: string | Partial<Record<string, string>> | undefined, locale: string): string {
   if (v === undefined) return "";
   if (typeof v === "string") return v;
   const base = locale.split("-")[0]!.toLowerCase();

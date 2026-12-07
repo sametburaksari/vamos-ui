@@ -41,6 +41,8 @@ export const IconActivity = icon("Activity", <><path d="M3.5 12h4l2.5-6 4 12 2.5
 export const IconAccount = icon("Account", <><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></>);
 export const IconSignOut = icon("SignOut", <><path d="M14.5 4.5h3a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-3" /><path d="M10 16.5 5.5 12 10 7.5M5.5 12H15" /></>);
 export const IconPlus = icon("Plus", <><path d="M12 5v14M5 12h14" /></>);
+export const IconEdit = icon("Edit", <><path d="M4.5 19.5h4l10-10a2.12 2.12 0 0 0-4-4l-10 10Z" /><path d="m13.5 6.5 4 4" /></>);
+export const IconClose = icon("Close", <><path d="M6 6l12 12M18 6 6 18" /></>);
 export const IconUpload = icon("Upload", <><path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9" /><path d="M4.5 15v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3" /></>);
 export const IconExternal = icon("External", <><path d="M14 4.5h5.5V10M19.5 4.5 11 13" /><path d="M17.5 14v4a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V8A1.5 1.5 0 0 1 6 6.5h4" /></>);
 export const IconLanguage = icon("Language", <><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.6 3.5 5.4 3.5 8.5s-1.1 5.9-3.5 8.5c-2.4-2.6-3.5-5.4-3.5-8.5s1.1-5.9 3.5-8.5Z" /></>);

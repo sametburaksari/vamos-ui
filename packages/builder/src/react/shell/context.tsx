@@ -4,6 +4,7 @@
 import * as React from "react";
 import { formatMessage } from "@vamos-ui/react";
 import type { BlockRegistry } from "@vamos-ui/react/blocks/schema";
+import type { MediaAdapter } from "@vamos-ui/react/media";
 import { AdminApiError, type AdminClient, type SessionInfo } from "../../api/client";
 import { messagesFor } from "../../i18n";
 import type { AdminScreenProps, AdminUiExtension } from "./extension";
@@ -29,6 +30,8 @@ export interface AdminContextValue {
   registry: BlockRegistry;
   components?: Record<string, React.ComponentType<any>>;
   extensions: AdminUiExtension[];
+  /** Kit media adapter over the admin API (undefined when the site has no blob store). */
+  media?: MediaAdapter;
   /** Localized text for an API error (falls back to its message). */
   errorText: (e: unknown) => string;
 }
