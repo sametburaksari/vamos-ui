@@ -48,7 +48,7 @@ export function memoryStore(opts: { now?: () => Date } = {}): DataStore {
       assertCollection(collection);
       const limit = clampLimit(o.limit);
       const after = o.cursor ? decodeCursor(o.cursor) : undefined;
-      let keys = [...col(collection).keys()].filter((k) => (!o.prefix || k.startsWith(o.prefix)) && (o.start === undefined || k >= o.start) && (o.end === undefined || k < o.end));
+      let keys = [...col(collection).keys()].filter((k) => (!o.prefix || k.startsWith(o.prefix)) && (o.start === undefined || byteCompare(k, o.start) >= 0) && (o.end === undefined || byteCompare(k, o.end) < 0));
       keys.sort(byteCompare);
       if (o.reverse) keys.reverse();
       if (after !== undefined) keys = keys.filter((k) => (o.reverse ? byteCompare(k, after) < 0 : byteCompare(k, after) > 0));

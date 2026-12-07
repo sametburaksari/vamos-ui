@@ -147,6 +147,43 @@ export function describeDataStore(name: string, factory: () => Promise<DataStore
       await s.close?.();
     });
 
+    it("byte order holds beyond the BMP (UTF-8 bytes, not UTF-16 code units) for sort, start/end and prefix", async () => {
+      const s = await make();
+      // UTF-16 would sort "🙂" (D83D…) before "～" (FF5E); UTF-8 bytes put it after (F0… > EF…).
+      const keys = ["～", "🙂", "a🙂", "a～", "a\u{10FFFF}", "b"];
+      for (const k of keys) await s.put("utf", k, k);
+      expect((await s.list("utf")).items.map((i) => i.key)).toEqual(["a～", "a🙂", "a\u{10FFFF}", "b", "～", "🙂"]);
+      expect((await s.list("utf", { start: "～" })).items.map((i) => i.key)).toEqual(["～", "🙂"]);
+      expect((await s.list("utf", { end: "🙂" })).items.map((i) => i.key)).toEqual(["a～", "a🙂", "a\u{10FFFF}", "b", "～"]);
+      expect((await s.list("utf", { prefix: "a" })).items.map((i) => i.key)).toEqual(["a～", "a🙂", "a\u{10FFFF}"]);
+      expect((await s.list("utf", { prefix: "a", reverse: true, limit: 2 })).items.map((i) => i.key)).toEqual(["a\u{10FFFF}", "a🙂"]);
+      await s.close?.();
+    });
+
+    it("prefix, start, end and cursor combine; delete with ifVersion 0 on an existing key conflicts and keeps it", async () => {
+      const s = await make();
+      for (const k of ["p/a", "p/b", "p/c", "p/d", "p0", "q"]) await s.put("mix", k, k);
+      const p1 = await s.list("mix", { prefix: "p/", start: "p/b", end: "p/d", limit: 1 });
+      expect(p1.items.map((i) => i.key)).toEqual(["p/b"]);
+      const p2 = await s.list("mix", { prefix: "p/", start: "p/b", end: "p/d", limit: 1, cursor: p1.cursor });
+      expect(p2.items.map((i) => i.key)).toEqual(["p/c"]);
+      expect(p2.cursor).toBeUndefined();
+      // start before the prefix does not widen it
+      expect((await s.list("mix", { prefix: "p/", start: "a" })).items).toHaveLength(4);
+      // an empty range
+      expect((await s.list("mix", { start: "z" })).items).toEqual([]);
+      let err: unknown;
+      try {
+        await s.delete("mix", "q", { ifVersion: 0 });
+      } catch (e) {
+        err = e;
+      }
+      expect(isConflict(err)).toBe(true);
+      expect(await s.get("mix", "q")).not.toBeNull();
+      expect(await s.delete("mix", "missing", { ifVersion: 0 })).toBe(false);
+      await s.close?.();
+    });
+
     if (atomic) {
       it("compare-and-set is atomic under concurrent updates (no lost increments)", async () => {
         const s = await make();
