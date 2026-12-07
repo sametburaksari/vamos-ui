@@ -194,7 +194,8 @@ function renderNode(n: PreparedNode, ctx: Ctx, key: string): React.ReactNode {
 
 /**
  * Renders a list; consecutive core text blocks share one prose wrapper. At the top level the
- * wrapper is a prose-width `Container`; inside a slot (`depth > 0`) it is a plain `div`, because
+ * wrapper sits in a content-width `Container`, so the text keeps the reading measure but starts on
+ * the same edge as the sections around it (a centred prose column looked offset); inside a slot (`depth > 0`) it is a plain `div`, because
  * the layout block around it already owns width and gutters.
  */
 function renderList(list: readonly PreparedNode[], ctx: Ctx, keyPrefix: string, depth = 0): React.ReactNode[] {
@@ -211,8 +212,8 @@ function renderList(list: readonly PreparedNode[], ctx: Ctx, keyPrefix: string, 
           {children}
         </div>
       ) : (
-        <Container key={`${keyPrefix}-prose-${i}`} size="prose" className={cn("prose-ui vb-prose", ctx.opts.proseClassName)}>
-          {children}
+        <Container key={`${keyPrefix}-prose-${i}`}>
+          <div className={cn("prose-ui vb-prose", ctx.opts.proseClassName)}>{children}</div>
         </Container>
       ),
     );

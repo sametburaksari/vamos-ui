@@ -82,6 +82,11 @@ describe("renderDoc", () => {
     expect(container.querySelector("blockquote footer")).toHaveTextContent("Murat, owner");
     expect(container.querySelector("pre code")).toHaveTextContent("closed: mon");
     expect(container.querySelectorAll(".vb-prose")).toHaveLength(1);
+    // Top level: a content-width container (same start edge as sections) around the prose measure.
+    const prose = container.querySelector(".vb-prose")!;
+    expect(prose.classList.contains("vb-container")).toBe(false);
+    expect(prose.parentElement!.classList.contains("vb-container")).toBe(true);
+    expect(prose.parentElement!.hasAttribute("data-size")).toBe(false);
     expect(container.querySelector("hr")).not.toBeNull();
   });
 });
