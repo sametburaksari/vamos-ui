@@ -8,4 +8,6 @@ export const navLabels = {
   coupons: { en: "Discount codes", tr: "İndirim kodları" },
   shipping: { en: "Shipping", tr: "Kargo" },
   settings: { en: "Store settings", tr: "Mağaza ayarları" },
+  marketplaces: { en: "Marketplaces", tr: "Pazaryerleri" },
+  invoices: { en: "Invoices", tr: "Faturalar" },
 } as const;

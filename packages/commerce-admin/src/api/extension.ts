@@ -673,14 +673,14 @@ export function commerceAdmin(opts: CommerceAdminOptions = {}): AdminExtension {
     ),
   ];
 
-  const nav = (["", "orders", "products", "inventory", "returns", "coupons", "shipping", "settings"] as const).map((p, i) => ({
+  const nav = (["", "orders", "products", "inventory", "returns", "coupons", "shipping", "settings", ...(opts.marketplaces?.length ? (["marketplaces"] as const) : []), ...(opts.invoiceProvider ? (["invoices"] as const) : [])] as const).map((p, i) => ({
     id: p || "overview",
     label: navLabels[p || "overview"],
     href: `${adminPath}/commerce${p ? `/${p}` : ""}`,
     permission: p === "settings" || p === "shipping" ? "commerce.settings" : "commerce.view",
     order: 70 + i / 10,
     group: "commerce",
-    icon: { "": "store", orders: "receipt", products: "package", inventory: "boxes", returns: "undo-2", coupons: "ticket-percent", shipping: "truck", settings: "settings" }[p],
+    icon: { "": "store", orders: "receipt", products: "package", inventory: "boxes", returns: "undo-2", coupons: "ticket-percent", shipping: "truck", settings: "settings", marketplaces: "store", invoices: "file-text" }[p],
   }));
 
   const roles = (p: CommercePermission): Role[] => opts.roles?.[p] ?? ["shop_manager"];
