@@ -1,0 +1,38 @@
+{
+  "name": "@vamos-ui/site",
+  "private": true,
+  "type": "module",
+  "description": "Reference site: public pages from the page builder, a store, and the admin at /admin. SQLite + local media.",
+  "scripts": {
+    "dev": "next dev --turbopack -p 3300",
+    "build": "next build",
+    "start": "next start -p 3300",
+    "typecheck": "tsc --noEmit",
+    "seed": "JITI_JSX=1 jiti scripts/seed.ts",
+    "e2e": "playwright test",
+    "e2e:install": "playwright install chromium --only-shell"
+  },
+  "dependencies": {
+    "@vamos-ui/builder": "workspace:*",
+    "@vamos-ui/commerce-admin": "workspace:*",
+    "@vamos-ui/react": "workspace:*",
+    "next": "15.5.4",
+    "react": "19.1.1",
+    "react-dom": "19.1.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.65.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "jiti": "^2.7.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "MIT"
+}
