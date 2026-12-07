@@ -34,6 +34,8 @@
     "./payments": "./src/payments/index.ts",
     "./commerce": "./src/commerce/index.ts",
     "./commerce/cart": "./src/commerce/cart.tsx",
+    "./data": "./src/data/index.ts",
+    "./data/testing": "./src/data/testing.ts",
     "./locale/*": "./src/locales/*.ts",
     "./fonts": "./src/fonts/index.ts"
   },
