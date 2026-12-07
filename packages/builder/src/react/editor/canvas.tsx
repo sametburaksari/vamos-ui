@@ -321,10 +321,12 @@ function CanvasContent({ root }: { root: HTMLElement }) {
   const [tick, setTick] = React.useState(0);
 
   const reg = canvasRegistry(registry);
-  const rendered = React.useMemo(
-    () => renderDoc(canvasDoc(doc), { registry: reg, locale: contentLocale, editMode: true, components, jsonLd: false, dev: true, regions: ["header", "body", "footer", "overlay"] }),
-    [doc, reg, contentLocale, components],
-  );
+  // Two passes so the "Add section" zone sits at the end of the body, above the footer.
+  const [renderedTop, renderedBottom] = React.useMemo(() => {
+    const opts = { registry: reg, locale: contentLocale, editMode: true, components, jsonLd: false, dev: true } as const;
+    const d = canvasDoc(doc);
+    return [renderDoc(d, { ...opts, regions: ["header", "body"] }), renderDoc(d, { ...opts, regions: ["footer", "overlay"] })];
+  }, [doc, reg, contentLocale, components]);
   const siteRegion = (region: "header" | "footer") => {
     if (doc.layout?.[region] || !site?.regions?.[region]?.length) return null;
     return (
@@ -505,8 +507,7 @@ function CanvasContent({ root }: { root: HTMLElement }) {
   return (
     <>
       {siteRegion("header")}
-      {rendered}
-      {siteRegion("footer")}
+      {renderedTop}
       <div className="vbe-ui vbe-add-zone" data-vbe-drop="body-end" data-empty={empty ? "" : undefined}>
         {empty ? (
           <div className="vbe-empty">
@@ -519,6 +520,8 @@ function CanvasContent({ root }: { root: HTMLElement }) {
           {t("addSection")}
         </button>
       </div>
+      {siteRegion("footer")}
+      {renderedBottom}
       <Overlay boxes={boxes} drop={drop} />
     </>
   );

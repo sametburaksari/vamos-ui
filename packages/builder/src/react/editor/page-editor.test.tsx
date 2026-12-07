@@ -141,6 +141,22 @@ describe("PageEditor: loading", () => {
     expect(d.querySelector('[data-block-id="b_nav001"]')).toBeTruthy();
   });
 
+  it("puts the 'Add section' zone after the body and before the site footer", async () => {
+    const f = fakeClient();
+    f.raw.site.get.mockResolvedValue({ name: "Corner Bakery", locales: ["en"], defaultLocale: "en", theme: {}, brand: {}, regions: { footer: [{ id: "b_foot01", type: "navbar", v: 1, props: { brand: "Footer" } }] }, seo: { noindex: false }, version: 1 } as never);
+    render(<PageEditor pageId="pg_1" client={f.client} session={session()} registry={uiRegistry} locale="en" onExit={() => {}} />);
+    const d = await canvasDoc();
+    const footer = await waitFor(() => {
+      const el = d.querySelector('.vbe-site-region[data-region="footer"]');
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    const zone = d.querySelector(".vbe-add-zone")!;
+    const lastBody = d.querySelector('[data-block-id="b_cols01"]')!;
+    expect(lastBody.compareDocumentPosition(zone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(zone.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("still opens when the site settings fail (single locale from the page)", async () => {
     const f = fakeClient();
     f.raw.site.get.mockRejectedValueOnce(new Error("nope"));
