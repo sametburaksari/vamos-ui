@@ -20,14 +20,20 @@
  *
  * PayTR retries a notification until it gets "OK", so every answer is "OK" except for a bad hash
  * (not from PayTR) and a storage failure (so the retry can succeed). Keys are never logged.
+ *
+ * Optional `inventory` / `orders` (`CheckoutStockOptions`): stock is reserved on start (409
+ * out-of-stock), committed and the order stored as paid on a success notification (both
+ * idempotent, done before the paid marker so a storage failure is retried by PayTR), released and
+ * the order cancelled on a failed one. `dataOrderStore(store)` keeps `store` in the same database.
  */
 import { createPaytrIframeToken, PAYTR_CALLBACK_OK, verifyPaytrCallback, type PaytrConfig, type PaytrCurrency } from "../payments/paytr";
 import { readBuyer } from "./checkout";
 import { createOrderId, type OrderSnapshot, type PaidOrder } from "./order";
 import { priceCart, toDecimal, type CartLine, type Catalog } from "./pricing";
 import type { OrderStore } from "./store";
+import { checkoutStock, type CheckoutStockOptions } from "./checkout-stock";
 
-export interface PaytrCheckoutConfig {
+export interface PaytrCheckoutConfig extends CheckoutStockOptions {
   catalog: Catalog;
   /** merchantId, merchantKey, merchantSalt, testMode (default true). */
   paytr: PaytrConfig;
@@ -88,6 +94,7 @@ export function createPaytrCheckout(config: PaytrCheckoutConfig) {
   const currency = PAYTR_CURRENCIES[config.catalog.currency.toUpperCase()];
   if (!currency) throw new TypeError(`commerce: PayTR does not take ${config.catalog.currency} (TRY, USD, EUR, GBP or RUB)`);
   if (!config.store) throw new TypeError("commerce: createPaytrCheckout needs an order store (memoryOrderStore, cloudflareKvOrderStore or upstashOrderStore)");
+  const stock = checkoutStock(config, log, ttl);
 
   const origin = (request: Request) => (config.siteUrl ?? new URL(request.url).origin).replace(/\/$/, "");
   const withQuery = (base: string, path: string, query: Record<string, string>) => {
@@ -128,6 +135,11 @@ export function createPaytrCheckout(config: PaytrCheckoutConfig) {
       log("could not store the order", (error as Error).message);
       return json(502, { error: "payment-unavailable" });
     }
+    const held = await stock.begin(order);
+    if (held !== true) {
+      await config.store.delete(order.id).catch(() => undefined);
+      return held === "unavailable" ? json(502, { error: "payment-unavailable" }) : json(409, { error: "out-of-stock", shortages: held });
+    }
 
     const base = origin(request);
     // A discounted line is listed once at what it is charged, so the basket adds up to the amount.
@@ -155,6 +167,7 @@ export function createPaytrCheckout(config: PaytrCheckoutConfig) {
     } catch (error) {
       log("payment provider refused the checkout", (error as Error).message);
       await config.store.delete(order.id).catch(() => undefined);
+      await stock.fail(order.id, "payment provider refused the checkout");
       return json(502, { error: "payment-unavailable" });
     }
   }
@@ -177,6 +190,7 @@ export function createPaytrCheckout(config: PaytrCheckoutConfig) {
     const oid = result.merchantOid;
     if (!result.paid) {
       log("payment failed", { merchantOid: oid, status: result.status, code: result.failedReasonCode });
+      await stock.fail(oid, "payment failed");
       return plain(200, PAYTR_CALLBACK_OK);
     }
     try {
@@ -202,10 +216,6 @@ export function createPaytrCheckout(config: PaytrCheckoutConfig) {
         log("payment does not match the order", { merchantOid: oid, totalAmount: raw, expected: order.quote.total });
         return plain(200, PAYTR_CALLBACK_OK);
       }
-      if (!(await config.store.markPaid(oid))) {
-        log("notification for an order already processed", { merchantOid: oid });
-        return plain(200, PAYTR_CALLBACK_OK);
-      }
       const installment = Number(form.installment_count ?? "");
       const paid: PaidOrder = {
         ...order,
@@ -214,6 +224,12 @@ export function createPaytrCheckout(config: PaytrCheckoutConfig) {
         paidPrice: result.totalAmount,
         ...(Number.isInteger(installment) && installment > 0 ? { installment } : {}),
       };
+      // Idempotent, and before the marker: if the database fails here PayTR's retry finishes it.
+      if (stock.enabled) await stock.paid(paid, { throwOnError: true });
+      if (!(await config.store.markPaid(oid))) {
+        log("notification for an order already processed", { merchantOid: oid });
+        return plain(200, PAYTR_CALLBACK_OK);
+      }
       try {
         await config.notify?.(paid);
       } catch (error) {

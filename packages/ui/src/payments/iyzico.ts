@@ -8,6 +8,10 @@
  *   /payment/iyzipos/checkoutform/auth/ecom/detail, response signature (paymentStatus, paymentId,
  *   currency, basketId, conversationId, paidPrice, price, token) checked. Only `paid: true` means
  *   the money was taken.
+ * - Refunds and cancels (docs.iyzico.com "Refund and Cancel"): `refund` → POST /payment/refund (one
+ *   basket item, by paymentTransactionId), `refundV2` → POST /v2/payment/refund (by paymentId; iyzico
+ *   advises v1 for multi-item baskets), `cancel` → POST /payment/cancel (whole payment, only on the
+ *   day of payment before settlement). See `IyzicoRefundResult` for the signature caveat.
  * - `verifyIyzicoWebhook` checks the `X-IYZ-SIGNATURE-V3` header of merchant notifications (direct
  *   and HPP formats).
  *
@@ -215,6 +219,88 @@ export async function verifyIyzicoRetrieveSignature(secretKey: string, res: Reco
   return safeEqual(expected, res.signature.toLowerCase());
 }
 
+/** iyzico's refund reasons (from its SDKs; the REST docs do not list them). */
+export type IyzicoRefundReason = "double_payment" | "buyer_request" | "fraud" | "other";
+
+export interface IyzicoRefundRequest {
+  /** v1: the basket item's paymentTransactionId (from the retrieve result's itemTransactions). */
+  paymentTransactionId: string;
+  /** Decimal string ("149.90"), at most what is left of that item. */
+  price: string;
+  currency?: IyzicoCurrency;
+  /** The merchant's server or the operator's IP. */
+  ip?: string;
+  conversationId?: string;
+  locale?: "tr" | "en";
+  /** Sent the way the official SDKs send it; not in the REST field list. */
+  reason?: IyzicoRefundReason;
+  description?: string;
+}
+
+export interface IyzicoRefundV2Request extends Omit<IyzicoRefundRequest, "paymentTransactionId" | "reason" | "description"> {
+  paymentId: string;
+}
+
+export interface IyzicoCancelRequest {
+  paymentId: string;
+  ip?: string;
+  conversationId?: string;
+  locale?: "tr" | "en";
+  reason?: IyzicoRefundReason;
+  description?: string;
+}
+
+export interface IyzicoRefundResult {
+  /** iyzico answered status "success". */
+  ok: boolean;
+  /**
+   * The response signature against the documented rule (HMAC over paymentId:price:currency:conversationId,
+   * price without trailing zeros). `undefined` when the response had no signature (cancel has none).
+   * iyzico's own Node sample checks refund v2 over paymentId:conversationId only, so a `false`
+   * here is logged evidence, not proof of tampering: the call went over TLS to iyzico's API.
+   */
+  signatureValid?: boolean;
+  paymentId?: string;
+  paymentTransactionId?: string;
+  price?: string;
+  currency?: string;
+  conversationId?: string;
+  errorCode?: string;
+  errorMessage?: string;
+  raw: Record<string, unknown>;
+}
+
+/** Request body for POST /payment/refund (v1). */
+export function iyzicoRefundBody(req: IyzicoRefundRequest): Record<string, unknown> {
+  if (!req.paymentTransactionId) throw new RangeError("iyzico: paymentTransactionId is required");
+  return clean({ locale: req.locale ?? "tr", conversationId: req.conversationId, paymentTransactionId: req.paymentTransactionId, price: requestPrice(req.price, "price"), currency: req.currency ?? "TRY", ip: req.ip, reason: req.reason, description: req.description });
+}
+
+/** Request body for POST /v2/payment/refund. */
+export function iyzicoRefundV2Body(req: IyzicoRefundV2Request): Record<string, unknown> {
+  if (!req.paymentId) throw new RangeError("iyzico: paymentId is required");
+  return clean({ locale: req.locale ?? "tr", conversationId: req.conversationId, paymentId: req.paymentId, price: requestPrice(req.price, "price"), currency: req.currency ?? "TRY", ip: req.ip });
+}
+
+/** Request body for POST /payment/cancel. */
+export function iyzicoCancelBody(req: IyzicoCancelRequest): Record<string, unknown> {
+  if (!req.paymentId) throw new RangeError("iyzico: paymentId is required");
+  return clean({ locale: req.locale ?? "tr", conversationId: req.conversationId, paymentId: req.paymentId, ip: req.ip, reason: req.reason, description: req.description });
+}
+
+function clean(o: Record<string, unknown>): Record<string, unknown> {
+  for (const k of Object.keys(o)) if (o[k] === undefined) delete o[k];
+  return o;
+}
+
+/** Checks a refund response `signature` (paymentId:price:currency:conversationId, price trimmed) per docs.iyzico.com. */
+export async function verifyIyzicoRefundSignature(secretKey: string, res: Record<string, unknown>): Promise<boolean> {
+  if (typeof res.signature !== "string") return false;
+  const price = res.price === undefined || res.price === null || res.price === "" ? "" : iyzicoTrimPrice(res.price as string | number);
+  const expected = await iyzicoSignature(secretKey, [res.paymentId as string, price, res.currency as string, res.conversationId as string]);
+  return safeEqual(expected, res.signature.toLowerCase());
+}
+
 /**
  * A client bound to one merchant account.
  *
@@ -254,6 +340,24 @@ export function createIyzicoClient(config: IyzicoConfig) {
     return json as Record<string, unknown>;
   }
 
+  async function refundish(path: string, body: Record<string, unknown>, signed: boolean): Promise<IyzicoRefundResult> {
+    const res = await post(path, body);
+    const str = (v: unknown) => (v === undefined || v === null ? undefined : String(v));
+    const ok = res.status === "success";
+    return {
+      ok,
+      ...(signed && ok && typeof res.signature === "string" ? { signatureValid: await verifyIyzicoRefundSignature(secretKey, res) } : {}),
+      paymentId: str(res.paymentId),
+      paymentTransactionId: str(res.paymentTransactionId),
+      price: str(res.price),
+      currency: str(res.currency),
+      conversationId: str(res.conversationId),
+      errorCode: str(res.errorCode),
+      errorMessage: str(res.errorMessage),
+      raw: res,
+    };
+  }
+
   return {
     mode,
     /** Starts a checkout form session. Throws `IyzicoError` on a failure response or a bad signature. */
@@ -270,6 +374,21 @@ export function createIyzicoClient(config: IyzicoConfig) {
         conversationId: res.conversationId as string | undefined,
         tokenExpireTime: res.tokenExpireTime as number | undefined,
       };
+    },
+
+    /** Refunds part or all of one basket item (v1). Not thrown on a failure answer: check `ok`. */
+    refund(req: IyzicoRefundRequest): Promise<IyzicoRefundResult> {
+      return refundish("/payment/refund", iyzicoRefundBody(req), true);
+    },
+
+    /** Refunds by payment id (v2), simplest for single-item baskets or a full refund. */
+    refundV2(req: IyzicoRefundV2Request): Promise<IyzicoRefundResult> {
+      return refundish("/v2/payment/refund", iyzicoRefundV2Body(req), true);
+    },
+
+    /** Cancels the whole payment; works only on the day of payment, before settlement. Otherwise refund. */
+    cancel(req: IyzicoCancelRequest): Promise<IyzicoRefundResult> {
+      return refundish("/payment/cancel", iyzicoCancelBody(req), false);
     },
 
     /** The result for the `token` iyzico posted to your callbackUrl. Never trust the callback alone. */
