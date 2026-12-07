@@ -375,3 +375,87 @@ describe("locale", () => {
     expect(screen.getAllByRole("button", { name: "Yeni sayfa" }).length).toBeGreaterThan(0);
   });
 });
+
+describe("core screens", () => {
+  it.each([
+    ["library", "Sections"],
+    ["menus", "Menus"],
+    ["media", "Media"],
+    ["redirects", "Redirects"],
+    ["users", "Users"],
+    ["settings", "Settings"],
+    ["activity", "Activity"],
+    ["account", "Account"],
+  ])("renders %s for an owner", async (path, heading) => {
+    const site = await ownerSite();
+    at(`/admin/${path}`);
+    mount(site.owner);
+    await screen.findByRole("heading", { level: 1, name: heading });
+    await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).toBeNull());
+    expect(screen.queryByText("This screen stopped working")).toBeNull();
+  });
+
+  it("builds a menu with a page link and saves it", async () => {
+    const site = await ownerSite();
+    const page = await site.owner.pages.create({ title: "Menu card", slugs: { en: "menu-card" } });
+    at("/admin/menus");
+    const { user } = mount(site.owner);
+    await screen.findByText("No menus yet");
+    await user.click(screen.getAllByRole("button", { name: "New menu" })[0]!);
+    let dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText(/^Name/), "Main");
+    await user.type(within(dialog).getByLabelText(/^Location/), "header");
+    await user.click(within(dialog).getByRole("button", { name: "Create" }));
+    await screen.findByRole("heading", { name: "Main" });
+
+    await user.click(screen.getByRole("button", { name: "Add item" }));
+    dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText(/^Label/), "Our menu");
+    await user.selectOptions(within(dialog).getByLabelText(/^Page/), page.id);
+    await user.click(within(dialog).getByRole("button", { name: "Add" }));
+    await screen.findByText("Unsaved changes");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(async () => expect((await site.owner.menus.list())[0]?.items.en).toEqual([expect.objectContaining({ label: "Our menu", pageId: page.id })]));
+  });
+
+  it("invites a user with a role", async () => {
+    const site = await ownerSite();
+    at("/admin/users?invite=1");
+    const { user } = mount(site.owner);
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText(/^Email/), "eda@example.test");
+    await user.type(within(dialog).getByLabelText(/^Name/), "Eda Editor");
+    await user.click(within(dialog).getByRole("radio", { name: /Viewer/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Invite" }));
+    await waitFor(async () => expect((await site.owner.users.list()).find((u) => u.email === "eda@example.test")).toMatchObject({ role: "viewer", status: "invited" }));
+    expect(site.mail.at(-1)!.to).toBe("eda@example.test");
+    await screen.findAllByText("Eda Editor");
+  });
+
+  it("changes the password from the account screen", async () => {
+    const site = await ownerSite();
+    at("/admin/account");
+    const { user } = mount(site.owner);
+    await user.type(await screen.findByLabelText(/^Current password/), PASSWORD);
+    await user.type(screen.getByLabelText(/^New password/), "an even better passphrase");
+    await user.type(screen.getByLabelText(/^Repeat password/), "an even better passphrase");
+    await user.click(screen.getByRole("button", { name: "Change password" }));
+    await waitFor(async () => expect(await site.browser().login("ada@example.test", "an even better passphrase")).toMatchObject({ user: { email: "ada@example.test" } }));
+  });
+});
+
+describe("expired session", () => {
+  it("falls back to sign in when the session ends while browsing", async () => {
+    const site = await ownerSite();
+    at("/admin");
+    const { user } = mount(site.owner);
+    await screen.findByRole("heading", { name: "Welcome back, Ada." });
+    // Signed out everywhere from another device.
+    const other = site.browser();
+    await other.login("ada@example.test", PASSWORD);
+    await other.logoutAll();
+    await user.click(document.querySelector<HTMLAnchorElement>('a[href="/admin/redirects"]')!);
+    await screen.findByRole("heading", { name: "Sign in" });
+    expect(window.location.pathname).toBe("/admin/redirects");
+  });
+});

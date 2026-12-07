@@ -3,6 +3,7 @@
 
 import * as React from "react";
 import { Button, EmptyState, PageHeader, Skeleton, SkeletonGroup, SkeletonRow } from "@vamos-ui/react";
+import { AdminApiError } from "../../api/client";
 import { useAdmin } from "./context";
 
 export interface AsyncState<T> {
@@ -42,7 +43,11 @@ export function useAsync<T>(load: () => Promise<T>, deps: React.DependencyList):
 
 /** A load error with a retry button. */
 export function ScreenError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const { errorText, m } = useAdmin();
+  const { errorText, m, refreshSession } = useAdmin();
+  // The session expired or was revoked elsewhere: re-read it so the shell shows the sign-in screen.
+  React.useEffect(() => {
+    if (error instanceof AdminApiError && error.code === "unauthorized") void refreshSession().catch(() => undefined);
+  }, [error, refreshSession]);
   return (
     <EmptyState
       kind="error"

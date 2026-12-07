@@ -124,7 +124,6 @@ export function AdminLayout({ siteUrl, children }: { siteUrl?: string; children:
       <AppShell
         actions={<ModeToggle storageKey="vamos-admin:mode" modes={["light", "dark", "system"]} />}
         user={{ name: user.name, email: user.email, items: menu }}
-        data-slot="admin-shell"
       >
         {children}
       </AppShell>
