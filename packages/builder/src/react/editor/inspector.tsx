@@ -3,7 +3,7 @@
 // schema + variant picker), Style (BlockTheme axes) and Advanced (anchor, visibility, schedule).
 
 import * as React from "react";
-import { ACCENTS, getFieldMeta, inlineToText } from "@vamos-ui/react/blocks/schema";
+import { ACCENTS, inlineToText } from "@vamos-ui/react/blocks/schema";
 import type { BlockNode, BlockTheme, ImageRef, VamosDoc } from "@vamos-ui/react/blocks/schema";
 import { BlockEditor, SchemaForm, type SchemaFieldHints } from "@vamos-ui/react/editor";
 import { Button, DateTimePicker, EmptyState, Field, Input, NativeSelect, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, ToggleGroup, ToggleGroupItem } from "@vamos-ui/react";
@@ -120,11 +120,8 @@ function ContentTab({ node }: { node: BlockNode }) {
   const variant = node.variant ?? def.defaultVariant ?? def.variants?.[0];
   const parsed = def.schema.safeParse(props);
   const variants = def.variants ?? [];
+  // Every f.image() field, nested in groups and lists too, gets the media picker (`editorWidgets.image`).
   const hints: SchemaFieldHints = { ...(def.fields as SchemaFieldHints | undefined) };
-  // Top-level images get the media library picker.
-  for (const [k, s] of Object.entries((def.schema as unknown as { shape: Record<string, Parameters<typeof getFieldMeta>[0]> }).shape ?? {})) {
-    if (getFieldMeta(s)?.field === "image" && !hints[k]?.widget) hints[k] = { ...hints[k], widget: "vbe-image" };
-  }
 
   return (
     <div className="vbe-section-stack">

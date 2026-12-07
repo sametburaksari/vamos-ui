@@ -137,5 +137,7 @@ export const editorWidgets: Record<string, WidgetComponent> = {
   code: CodeWidget,
   "radio-cards": ChoiceWidget,
   "responsive-count": ResponsiveCountWidget,
+  /** Every `f.image()` field (SchemaForm uses `widgets.image` for nested images too). */
+  image: ImageWidget,
   "vbe-image": ImageWidget,
 };

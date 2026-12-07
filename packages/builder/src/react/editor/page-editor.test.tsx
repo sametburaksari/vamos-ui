@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { VamosDoc } from "@vamos-ui/react/blocks/schema";
+import { defineBlock, f, z, type VamosDoc } from "@vamos-ui/react/blocks/schema";
 import { AdminApiError, type AdminClient, type SessionInfo } from "../../api/client";
 import type { StoredPage } from "../../repo/pages";
 import { sampleDoc, testRegistry } from "../../test-fixtures";
@@ -16,8 +16,16 @@ function Stub(p: { block: { type: string }; slots?: Record<string, React.ReactNo
     </section>
   );
 }
+const teamBlock = defineBlock({
+  type: "team",
+  version: 1,
+  title: "Team",
+  category: "content",
+  schema: z.object({ cover: f.image().optional(), people: f.list(f.group({ name: f.text(), photo: f.image().optional() })) }),
+  component: Stub as never,
+});
 const uiRegistry = testRegistry.extend(
-  testRegistry.definitions.map((d) => ({ ...d, component: Stub as never })),
+  [...testRegistry.definitions.map((d) => ({ ...d, component: Stub as never })), teamBlock],
   { override: true },
 );
 import { PageEditor } from "./page-editor";
@@ -273,6 +281,23 @@ describe("PageEditor: canvas selection + inspector", () => {
     await waitFor(() => expect(raw.pages.saveDraft).toHaveBeenCalled());
     const saved = (raw.pages.saveDraft.mock.calls.at(-1)![1] as VamosDoc).blocks.find((b) => b.id === "b_para01")!;
     expect(saved.content).toEqual([{ text: "Bread is " }, { text: "fresh", marks: [{ type: "bold" }] }, { text: ", see the " }, { text: "menu", marks: [{ type: "link", href: "/menu" }] }, { text: " today", marks: [{ type: "italic" }] }]);
+  });
+
+  it("images nested in lists get the media picker like top-level ones", async () => {
+    const doc = sampleDoc();
+    const img = (src: string) => ({ src, width: 400, height: 300, alt: "x" });
+    doc.blocks.push({ id: "b_team01", type: "team", v: 1, props: { cover: img("/cover.jpg"), people: [{ name: "Ada", photo: img("/ada.jpg") }] } });
+    await setup({ page: makePage(doc) });
+    const d = await canvasDoc();
+    act(() => {
+      fireEvent.click(d.querySelector('[data-block-id="b_team01"]')!);
+    });
+    const inspector = screen.getByRole("complementary", { name: /block settings/i });
+    await waitFor(() => expect(inspector.querySelectorAll(".vbe-image-field")).toHaveLength(2));
+    expect([...inspector.querySelectorAll(".vbe-image-preview img")].map((i) => i.getAttribute("src"))).toEqual(["/cover.jpg", "/ada.jpg"]);
+    expect(within(inspector).getAllByRole("button", { name: "Replace" })).toHaveLength(2);
+    // No raw src/width/height inputs for the nested image.
+    expect(within(inspector).queryByRole("textbox", { name: /^src$/i })).toBeNull();
   });
 
   it("switches variants and style axes", async () => {
