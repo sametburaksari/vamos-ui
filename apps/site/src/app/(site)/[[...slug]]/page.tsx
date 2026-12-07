@@ -16,17 +16,18 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-async function resolve({ params, searchParams }: Props): Promise<ResolveResult> {
+async function resolve({ params, searchParams }: Props): Promise<ResolveResult & { uiLocale: string }> {
   const [{ slug = [] }, q, settings] = await Promise.all([params, searchParams, getSettings()]);
   const segments = slug.map((s) => decodeURIComponent(s));
   const { locale, path } = splitLocale(segments, settings);
   const secret = env.previewSecret();
   const token = typeof q.preview === "string" ? q.preview : undefined;
-  return resolvePage(store(), path, locale, {
+  const r = await resolvePage(store(), path, locale, {
     requestPath: `/${segments.join("/")}`,
     ...(secret && token ? { preview: { token, secret } } : {}),
     bypassMaintenance: settings?.maintenance.enabled ? await isEditor() : false,
   });
+  return { ...r, uiLocale: locale };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -50,7 +51,8 @@ export default async function SitePage(props: Props) {
   const r = await resolve(props);
   if (r.kind === "redirect") (r.status === 301 || r.status === 308 ? permanentRedirect : redirect)(r.location);
   if (r.kind === "not_found") notFound();
-  if (r.kind === "maintenance") return <Maintenance settings={r.settings} message={r.message} />;
+  // The 503 status + Retry-After come from the middleware, which rewrites every gated path here.
+  if (r.kind === "maintenance") return <Maintenance settings={r.settings} locale={r.uiLocale} message={r.message} />;
   if (r.kind !== "page") notFound();
   return (
     <>

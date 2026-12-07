@@ -25,7 +25,12 @@ export function text(v: unknown, locale: string, settings: SiteSettings | null):
 /** True when a signed-in admin user is looking (maintenance bypass). */
 export async function isEditor(): Promise<boolean> {
   const jar = await cookies();
-  const token = jar.get(sessionCookieName(true))?.value ?? jar.get(sessionCookieName(false))?.value;
+  return hasAdminSession((name) => jar.get(name)?.value);
+}
+
+/** True when the session cookie (secure or dev name) belongs to a signed-in admin user. */
+export async function hasAdminSession(cookie: (name: string) => string | undefined): Promise<boolean> {
+  const token = cookie(sessionCookieName(true)) ?? cookie(sessionCookieName(false));
   if (!token) return false;
   try {
     return !!(await adminApi().services.auth.session(token));

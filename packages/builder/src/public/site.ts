@@ -8,6 +8,7 @@ import { pagesRepo, type PageSummary } from "../repo/pages";
 import { expandGlobalSections, libraryRepo, redirectsRepo, settingsRepo } from "../repo/site";
 import { normalizePath, type Page, type SiteSettings } from "../model/schemas";
 import { verifyPreviewToken } from "./preview";
+import { MAINTENANCE_RETRY_AFTER } from "./maintenance";
 
 export interface ResolveOptions {
   now?: Date;
@@ -15,6 +16,8 @@ export interface ResolveOptions {
   preview?: { token: string | null | undefined; secret: string };
   /** Signed-in editors see the site during maintenance. */
   bypassMaintenance?: boolean;
+  /** `Retry-After` seconds reported with a maintenance result. Default {@link MAINTENANCE_RETRY_AFTER}. */
+  retryAfter?: number;
   /** Path used for redirect matching when it differs from `path` (with the locale prefix). Default `path`. */
   requestPath?: string;
   /** Replace linked global sections by their blocks. Default true. */
@@ -26,7 +29,7 @@ export interface ResolveOptions {
 export type ResolveResult =
   | { kind: "page"; status: 200; page: PageSummary; doc: VamosDoc; locale: string; settings: SiteSettings | null; preview: boolean }
   | { kind: "redirect"; status: 301 | 302 | 307 | 308; location: string }
-  | { kind: "maintenance"; status: 503; message?: string; settings: SiteSettings }
+  | { kind: "maintenance"; status: 503; message?: string; settings: SiteSettings; /** Seconds, for the `Retry-After` header. */ retryAfter: number }
   | { kind: "not_found"; status: 404 };
 
 /**
@@ -49,7 +52,7 @@ export async function resolvePage(store: DataStore, path: string, locale: string
 
   if (settings?.maintenance.enabled && !opts.bypassMaintenance && !previewPageId) {
     const message = settings.maintenance.message !== undefined ? pickLocale<string>(settings.maintenance.message as string | Record<string, string>, locale, { fallback: [settings.defaultLocale] }) : undefined;
-    return { kind: "maintenance", status: 503, settings, ...(message ? { message } : {}) };
+    return { kind: "maintenance", status: 503, settings, retryAfter: opts.retryAfter ?? MAINTENANCE_RETRY_AFTER, ...(message ? { message } : {}) };
   }
   if (settings && !settings.locales.includes(locale)) return { kind: "not_found", status: 404 };
 

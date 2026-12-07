@@ -18,5 +18,6 @@ export { json, errorResponse, readJson, type ErrorBody } from "./api/http";
 export { createAuth, type Auth, type AuthOptions, type ThrottlePolicy } from "./auth/auth";
 export { checkCsrf, parseCookies, serializeCookie, sessionCookieName, clientIp, type CookieOptions } from "./auth/http";
 export { resolvePage, sitemapXml, robotsTxt, llmsTxt, defaultPathFor, type ResolveOptions, type ResolveResult, type PublicUrlOptions } from "./public/site";
+export { maintenanceGate, maintenanceHeaders, maintenanceResponse, MAINTENANCE_RETRY_AFTER, type MaintenanceGate, type MaintenanceGateOptions } from "./public/maintenance";
 export { createPreviewToken, verifyPreviewToken, type PreviewClaims } from "./public/preview";
 export { mediaHandler } from "./public/media-handler";

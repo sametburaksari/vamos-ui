@@ -1,7 +1,7 @@
 import type { SiteSettings } from "@vamos-ui/builder";
 
-export function Maintenance({ settings, message }: { settings: SiteSettings; message?: string }) {
-  const tr = settings.defaultLocale.startsWith("tr");
+export function Maintenance({ settings, locale, message }: { settings: SiteSettings; locale?: string; message?: string }) {
+  const tr = (locale ?? settings.defaultLocale).startsWith("tr");
   return (
     <main id="main" className="grid min-h-dvh place-items-center p-6">
       <div className="max-w-md text-center">
