@@ -15,6 +15,7 @@ export type { BlockAdapters, BlockBaseProps, BlockComponentProps, BlockRuntime, 
 // Pure helpers (no zod) re-exported for components
 export { parseEmphasis, stripEmphasis, type EmphasisPart } from "./schema/emphasis";
 export { sanitizeHref, isExternalUrl, linkKindOf } from "./schema/safety";
+export { sanitizeHtml, type SanitizeHtmlOptions } from "./schema/sanitize-html";
 export { pickLocale, type Localized } from "./schema/localized";
 export { richToText, richFromText, countWords } from "./schema/rich-doc";
 export type { BlockTheme, ImageRef, LinkRef, CtaRef, CtaStyle, BlockNode, VamosDoc, PageDoc, OpeningHours, MoneyValue, AddressValue, SocialLink } from "./schema/types";
@@ -87,3 +88,10 @@ export { ReviewScore, reviewJsonLd, type ReviewScoreProps, type ReviewCriterion,
 export { ProductCard, productJsonLd, discountPercent, type ProductCardProps, type ProductCardData, type ProductSwatch, type ProductJsonLdOptions } from "./site/product-card";
 export { ProductGrid, productListJsonLd, type ProductGridProps, type ProductGridVariant, type ProductGridColumns } from "./site/product-grid";
 export { commerceLabels, commerceLabelsTr, commerceLabelsDe, commerceLabelsFr, commerceLabelsEs, commerceLabelsAr, commerceText, type CommerceLabels, type CommerceBlockLabels } from "./site/shared/labels-commerce";
+
+// Layout & widget blocks: container, columns, column + widgets (definitions with zod live in
+// ./site/registry-layout.ts — server/admin only; html-embed is opt-in there)
+export { LayoutContainer, LayoutColumns, LayoutColumn, WidgetFrame, columnTemplate, COLUMN_RATIOS, type LayoutContainerProps, type LayoutColumnsProps, type LayoutColumnProps, type WidgetFrameProps, type LayoutKind, type LayoutGap, type LayoutAlign, type LayoutJustify, type LayoutWidth, type LayoutMinHeight, type LayoutTag, type ResponsiveCount, type ColumnRatio } from "./site/layout";
+export { ButtonWidget, ImageWidget, SpacerWidget, VideoWidget, MapEmbedWidget, IconListWidget, IconBoxWidget, TabsWidget, AccordionWidget, CounterWidget, ProgressWidget, TestimonialWidget, SocialIconsWidget, HtmlEmbedWidget, videoPlayerUrl, mapWidgetUrls, type WidgetProps, type WidgetAlign, type TitleTag, type ButtonWidgetProps, type ImageWidgetProps, type SpacerWidgetProps, type VideoSource, type VideoWidgetProps, type MapEmbedWidgetProps, type IconListItem, type IconListWidgetProps, type IconBoxWidgetProps, type TabsWidgetItem, type TabsWidgetProps, type AccordionWidgetItem, type AccordionWidgetProps, type CounterWidgetProps, type ProgressWidgetItem, type ProgressWidgetProps, type TestimonialWidgetProps, type SocialIconsWidgetProps, type HtmlEmbedWidgetProps } from "./site/layout-widgets";
+export { LayoutTabs, type LayoutTabsProps, type LayoutTabsItem } from "./site/layout-tabs";
+export { layoutLabels, layoutLabelsTr, layoutText, type LayoutLabels, type LayoutBlockLabels } from "./site/shared/labels-layout";

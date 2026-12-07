@@ -14,6 +14,8 @@ export const blockLabels = {
   invalidBlock: "“{type}” has invalid content",
   invalidBlockHint: "{count, plural, one {# field was} other {# fields were}} replaced with defaults. Fix them in the editor.",
   newerBlock: "“{type}” was saved by a newer version (v{v})",
+  misplacedBlock: "“{type}” is not allowed here",
+  misplacedBlockHint: "Move it to a slot that accepts it. Its content is kept.",
   emptyImage: "No image",
   codeSample: "Code sample",
 };
@@ -32,6 +34,8 @@ export const blockLabelsTr: BlockLabels = {
   invalidBlock: "“{type}” geçersiz içerik barındırıyor",
   invalidBlockHint: "{count} alan varsayılan değerle değiştirildi. Düzenleyicide düzeltin.",
   newerBlock: "“{type}” daha yeni bir sürümle kaydedilmiş (v{v})",
+  misplacedBlock: "“{type}” buraya yerleştirilemez",
+  misplacedBlockHint: "Bu bloğu kabul eden bir alana taşıyın. İçeriği korunuyor.",
   emptyImage: "Görsel yok",
   codeSample: "Kod örneği",
 };
@@ -48,6 +52,8 @@ export const blockLabelsDe: BlockLabels = {
   invalidBlock: "„{type}“ enthält ungültige Inhalte",
   invalidBlockHint: "{count, plural, one {# Feld wurde} other {# Felder wurden}} durch Standardwerte ersetzt. Korrigieren Sie sie im Editor.",
   newerBlock: "„{type}“ wurde mit einer neueren Version gespeichert (v{v})",
+  misplacedBlock: "„{type}“ ist hier nicht erlaubt",
+  misplacedBlockHint: "Verschieben Sie ihn in einen Bereich, der ihn zulässt. Sein Inhalt bleibt erhalten.",
   emptyImage: "Kein Bild",
   codeSample: "Codebeispiel",
 };
@@ -64,6 +70,8 @@ export const blockLabelsFr: BlockLabels = {
   invalidBlock: "« {type} » contient des données non valides",
   invalidBlockHint: "{count, plural, one {# champ a été remplacé} other {# champs ont été remplacés}} par les valeurs par défaut. Corrigez-les dans l’éditeur.",
   newerBlock: "« {type} » a été enregistré avec une version plus récente (v{v})",
+  misplacedBlock: "« {type} » n’est pas autorisé ici",
+  misplacedBlockHint: "Déplacez-le dans une zone qui l’accepte. Son contenu est conservé.",
   emptyImage: "Aucune image",
   codeSample: "Exemple de code",
 };
@@ -80,6 +88,8 @@ export const blockLabelsEs: BlockLabels = {
   invalidBlock: "«{type}» tiene contenido no válido",
   invalidBlockHint: "{count, plural, one {Se ha sustituido # campo} other {Se han sustituido # campos}} por valores predeterminados. Corrígelos en el editor.",
   newerBlock: "«{type}» se guardó con una versión más reciente (v{v})",
+  misplacedBlock: "«{type}» no está permitido aquí",
+  misplacedBlockHint: "Muévelo a una zona que lo acepte. Su contenido se conserva.",
   emptyImage: "Sin imagen",
   codeSample: "Ejemplo de código",
 };
@@ -96,6 +106,8 @@ export const blockLabelsAr: BlockLabels = {
   invalidBlock: "تحتوي «{type}» على محتوى غير صالح",
   invalidBlockHint: "{count, plural, zero {لم يُستبدل أي حقل} one {استُبدل حقل واحد} two {استُبدل حقلان} few {استُبدلت # حقول} many {استُبدل # حقلًا} other {استُبدل # حقل}} بالقيم الافتراضية. صحّحها في المحرر.",
   newerBlock: "حُفظت «{type}» بإصدار أحدث (v{v})",
+  misplacedBlock: "لا يُسمح بـ«{type}» هنا",
+  misplacedBlockHint: "انقلها إلى منطقة تقبلها. يُحتفظ بمحتواها.",
   emptyImage: "لا توجد صورة",
   codeSample: "مثال برمجي",
 };

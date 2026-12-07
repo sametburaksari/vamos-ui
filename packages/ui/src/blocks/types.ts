@@ -40,6 +40,10 @@ export interface BlockRuntime {
   mode: "view" | "edit";
   /** Schema version after migration. */
   v: number;
+  /** Nesting depth: 0 for a page region's own blocks, 1 inside a layout block's slot, and so on. */
+  depth?: number;
+  /** The layout block and slot this node sits in (nested nodes only). */
+  parent?: { id: string; type: string; slot: string };
 }
 
 /** What a registered block component receives: its (localized, validated) props + base props. */
