@@ -21,6 +21,7 @@
     "./render": "./src/render/index.ts",
     "./blocks": "./src/blocks/index.ts",
     "./blocks/schema": "./src/blocks/schema/index.ts",
+    "./blocks/registry": "./src/blocks/registry.ts",
     "./motion": "./src/motion/index.ts",
     "./form": "./src/form/index.ts",
     "./next": "./src/next/index.ts",
