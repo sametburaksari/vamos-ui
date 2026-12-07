@@ -3525,22 +3525,45 @@
    "assertKey",
    "byteCompare",
    "clampLimit",
+   "d1Store",
    "decodeCursor",
    "encodeCursor",
+   "fromPgPool",
    "isConflict",
+   "kvStore",
    "listAll",
    "memoryStore",
    "namespaced",
    "newId",
-   "updateRecord"
+   "postgresStore",
+   "updateRecord",
+   "upstashStore"
   ],
   "types": [
+   "D1DatabaseLike",
+   "D1PreparedStatementLike",
    "DataRecord",
    "DataStore",
+   "KVNamespaceLike",
+   "KvStoreOptions",
    "ListOptions",
    "ListResult",
+   "PgPoolLike",
+   "PostgresQuery",
+   "PostgresStoreOptions",
    "PutOptions",
-   "UpdateOptions"
+   "SqlStoreOptions",
+   "UpdateOptions",
+   "UpstashStoreOptions"
+  ]
+ },
+ "./data/sqlite": {
+  "values": [
+   "sqliteStore"
+  ],
+  "types": [
+   "SqliteDatabaseLike",
+   "SqliteStoreOptions"
   ]
  },
  "./data/testing": {
