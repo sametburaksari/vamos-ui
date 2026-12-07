@@ -6,6 +6,7 @@ This repository contains parts under different licenses.
 |---|---|---|
 | `packages/ui` | Vamos UI component kit (`@vamos-ui/react`), tokens, registry items | [MIT](packages/ui/LICENSE) |
 | `apps/www` | Documentation site, examples and blocks | [MIT](apps/www/LICENSE) |
+| `packages/builder` | Page builder core (`@vamos-ui/builder`): pages, revisions, media, users/auth, admin API | [FSL-1.1-ALv2](packages/builder/LICENSE.md) — Functional Source License; each release converts to Apache-2.0 two years after it is published |
 | `apps/admin` | Vamos panel apps (Site/CMS, CRM, People, Work) | [FSL-1.1-ALv2](apps/admin/LICENSE.md) — Functional Source License; each release converts to Apache-2.0 two years after it is published |
 | everything else | tooling, docs, plans | [MIT](LICENSE-MIT) unless a file says otherwise |
 
