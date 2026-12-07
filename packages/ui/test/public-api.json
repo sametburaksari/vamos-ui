@@ -2890,6 +2890,25 @@
    "Weekday"
   ]
  },
+ "./blocks/registry": {
+  "values": [
+   "allSiteBlocks",
+   "contactFormSchema",
+   "createHtmlEmbedBlock",
+   "createLayoutBlocks",
+   "createLayoutRegistry",
+   "layoutBlocks",
+   "layoutRegistry",
+   "newsBlocks",
+   "siteBlocks1",
+   "siteBlocks2",
+   "siteRegistry"
+  ],
+  "types": [
+   "HtmlEmbedOptions",
+   "LayoutBlocksOptions"
+  ]
+ },
  "./motion": {
   "values": [
    "CountUp",
