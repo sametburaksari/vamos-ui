@@ -34,6 +34,7 @@
     "./payments": "./src/payments/index.ts",
     "./commerce": "./src/commerce/index.ts",
     "./commerce/cart": "./src/commerce/cart.tsx",
+    "./commerce/server": "./src/commerce/server.ts",
     "./data": "./src/data/index.ts",
     "./data/sqlite": "./src/data/sqlite.ts",
     "./data/testing": "./src/data/testing.ts",

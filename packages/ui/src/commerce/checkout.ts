@@ -14,12 +14,20 @@
  *
  * No database: the order email (and an optional webhook) is the record. Keys are read by the caller
  * from the environment and never appear in responses or logs.
+ *
+ * With a database (optional, see `CheckoutStockOptions`): pass `inventory` and the cart's SKUs are
+ * reserved on start (409 { error: "out-of-stock", shortages } when they are not there), committed
+ * when paid and released when the payment is declined; pass `orders` and the order is stored as
+ * pending_payment on start and paid on the callback (idempotently), and `notify` runs only for
+ * the first paid callback. A paid callback without the order cookie is then matched with the
+ * stored order instead of being reported as an orphan.
  */
 import { createIyzicoClient, iyzicoTrimPrice, type IyzicoConfig } from "../payments/iyzico";
 import { createOrderId, signOrder, verifyOrder, type OrderBuyer, type OrderSnapshot, type PaidOrder } from "./order";
 import { priceCart, toDecimal, type Catalog, type CartLine } from "./pricing";
+import { checkoutStock, type CheckoutStockOptions } from "./checkout-stock";
 
-export interface CheckoutConfig {
+export interface CheckoutConfig extends CheckoutStockOptions {
   catalog: Catalog;
   iyzico: IyzicoConfig;
   /** At least 32 random characters (ORDER_SECRET). Signs the order cookie. */
@@ -122,6 +130,7 @@ export function createCheckout(config: CheckoutConfig) {
   const failurePath = config.failurePath ?? "/checkout";
   const log = config.log ?? ((m: string, d?: unknown) => console.error(`[checkout] ${m}`, d ?? ""));
   const iyzico = createIyzicoClient(config.iyzico);
+  const stock = checkoutStock(config, log, 3600);
   if (!config.orderSecret || config.orderSecret.length < 32) throw new TypeError("commerce: ORDER_SECRET must be at least 32 characters");
 
   const origin = (request: Request) => (config.siteUrl ?? new URL(request.url).origin).replace(/\/$/, "");
@@ -157,6 +166,8 @@ export function createCheckout(config: CheckoutConfig) {
     const order: OrderSnapshot = { v: 1, id: createOrderId(config.orderPrefix), createdAt: new Date().toISOString(), locale, quote, buyer, ...(text(body.note, 500) ? { note: text(body.note, 500) } : {}) };
     const signed = await signOrder(order, config.orderSecret);
     if (signed.length > 3800) return json(413, { error: "too-large" });
+    const held = await stock.begin(order);
+    if (held !== true) return held === "unavailable" ? json(502, { error: "payment-unavailable" }) : json(409, { error: "out-of-stock", shortages: held });
 
     const base = origin(request);
     const contactName = `${buyer.name} ${buyer.surname}`;
@@ -197,6 +208,7 @@ export function createCheckout(config: CheckoutConfig) {
       return json(200, { order: order.id, paymentPageUrl: session.paymentPageUrl }, { "Set-Cookie": cookie(ORDER_COOKIE, signed, 3600) });
     } catch (error) {
       log("payment provider refused the checkout", (error as Error).message);
+      await stock.fail(order.id, "payment provider refused the checkout");
       return json(502, { error: "payment-unavailable" });
     }
   }
@@ -221,10 +233,18 @@ export function createCheckout(config: CheckoutConfig) {
       log("could not read the payment result", (error as Error).message);
       return failed("provider");
     }
-    if (!result.paid) return failed("declined");
+    if (!result.paid) {
+      if (stock.enabled) {
+        const declined = await verifyOrder(readCookie(request, ORDER_COOKIE), config.orderSecret, { maxAgeSeconds: 2 * 3600 });
+        if (declined) await stock.fail(declined.id, "payment declined");
+      }
+      return failed("declined");
+    }
 
-    const order = await verifyOrder(readCookie(request, ORDER_COOKIE), config.orderSecret, { maxAgeSeconds: 2 * 3600 });
+    let order = await verifyOrder(readCookie(request, ORDER_COOKIE), config.orderSecret, { maxAgeSeconds: 2 * 3600 });
     const doneId = readCookie(request, DONE_COOKIE);
+    // Without the cookie, the stored order (if any) stands in for it.
+    if (!order && !(doneId && doneId === result.basketId) && result.basketId) order = await stock.stored(result.basketId);
     if (!order) {
       // Paid, but the signed order is gone: a second post of the same callback, or blocked cookies.
       if (doneId && doneId === result.basketId) return redirect(withQuery(base, successPath, { order: doneId }));
@@ -242,10 +262,18 @@ export function createCheckout(config: CheckoutConfig) {
       return failed("mismatch");
     }
     const paid: PaidOrder = { ...order, paidAt: new Date().toISOString(), provider: "iyzico", paymentId: result.paymentId, paidPrice: result.paidPrice, installment: result.installment };
+    let first = true;
     try {
-      await config.notify?.(paid);
+      first = await stock.paid(paid);
     } catch (error) {
-      log("notify failed", (error as Error).message);
+      log("could not record the paid order", (error as Error).message);
+    }
+    if (first) {
+      try {
+        await config.notify?.(paid);
+      } catch (error) {
+        log("notify failed", (error as Error).message);
+      }
     }
     return redirect(withQuery(base, successPath, { order: order.id }), [cookie(ORDER_COOKIE, "", 0), cookie(DONE_COOKIE, order.id, 3600)]);
   }

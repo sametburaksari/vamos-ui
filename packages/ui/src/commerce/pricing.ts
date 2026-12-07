@@ -10,8 +10,19 @@
  * codes in it are public (a "SUMMER10" printed on a flyer, not a per-customer secret); the server
  * re-validates the code, its window and its conditions on every checkout.
  */
+import { pickShipping, type ShippingRules } from "./shipping";
 
-export interface CatalogVariant {
+/** Stock keeping and parcel size, shared by products and variants. All optional. */
+export interface CatalogItemLogistics {
+  /** Stock keeping unit: the key of the inventory record. */
+  sku?: string;
+  /** Grams, for weight-based shipping rules. */
+  weight?: number;
+  /** Volumetric desi, for desi-based shipping rules. */
+  desi?: number;
+}
+
+export interface CatalogVariant extends CatalogItemLogistics {
   id: string;
   name: string;
   /** Overrides the product price, minor units incl. VAT. */
@@ -20,7 +31,7 @@ export interface CatalogVariant {
   available?: boolean;
 }
 
-export interface CatalogProduct {
+export interface CatalogProduct extends CatalogItemLogistics {
   id: string;
   name: string;
   /** Price in minor units incl. VAT: 149_90 for ₺149.90. */
@@ -82,6 +93,8 @@ export interface Catalog {
   vatRate?: number;
   /** Omitted: no shipping charge (digital goods, or included in prices). */
   shipping?: StoreShipping;
+  /** Methods, tiers and regions (`shipping.ts`). When present it replaces `shipping`. */
+  shippingRules?: ShippingRules;
   /** Discount codes. Public: see `Coupon`. */
   coupons?: Coupon[];
 }
@@ -95,6 +108,8 @@ export interface CartLine {
 export interface QuoteLine {
   productId: string;
   variantId?: string;
+  /** The variant's (else the product's) SKU, when the catalog has one. */
+  sku?: string;
   /** Product name, plus " · variant" when there is one. */
   name: string;
   category: string;
@@ -119,8 +134,13 @@ export interface Quote {
   discount: number;
   /** The applied code, normalised to the catalog's spelling. */
   coupon?: { code: string; kind: Coupon["kind"] };
+  /** Shipping charge incl. VAT; includes `codFee` when cash on delivery was chosen. */
   shipping: number;
   shippingLabel: string;
+  /** The shipping method id, with `Catalog.shippingRules`. */
+  shippingMethod?: string;
+  /** Cash-on-delivery fee inside `shipping`. */
+  codFee?: number;
   /** VAT included in `total`, by rate ("20" → amount). */
   vatByRate: Record<string, number>;
   vat: number;
@@ -132,7 +152,7 @@ export interface Quote {
 
 export type CouponIssueCode = "coupon-invalid" | "coupon-expired" | "coupon-min-subtotal" | "coupon-not-applicable";
 
-export type CartIssueCode = "unknown-product" | "unknown-variant" | "unavailable" | "bad-quantity" | "too-many" | "empty" | "duplicate" | CouponIssueCode;
+export type CartIssueCode = "unknown-product" | "unknown-variant" | "unavailable" | "bad-quantity" | "too-many" | "empty" | "duplicate" | "shipping-unavailable" | CouponIssueCode;
 
 export interface CartIssue {
   /** Index in the lines that were priced, or -1 for the whole cart. */
@@ -148,6 +168,8 @@ export interface PriceOptions {
   coupon?: string;
   /** Clock for the coupon's window. Default now. */
   now?: Date | number;
+  /** Shipping choice, used with `Catalog.shippingRules`: method id, delivery province, cash on delivery. */
+  shipping?: { method?: string; region?: string; cod?: boolean };
 }
 
 /** True for the issue codes a discount code produces (index -1). */
@@ -241,6 +263,8 @@ export function priceCart(catalog: Catalog, lines: readonly CartLine[], options:
   const byId = new Map(catalog.products.map((p) => [p.id, p]));
   const seen = new Set<string>();
   const out: QuoteLine[] = [];
+  let weight = 0;
+  let desi = 0;
   lines.forEach((line, index) => {
     const product = byId.get(String(line?.productId));
     if (!product) return void issues.push({ index, code: "unknown-product", productId: line?.productId });
@@ -257,9 +281,13 @@ export function priceCart(catalog: Catalog, lines: readonly CartLine[], options:
     if (!Number.isInteger(unit) || unit <= 0) return void issues.push({ index, code: "unavailable", productId: product.id });
     const vatRate = product.vatRate ?? catalog.vatRate ?? 20;
     const total = unit * qty;
+    const sku = variant?.sku ?? product.sku;
+    weight += (variant?.weight ?? product.weight ?? 0) * qty;
+    desi += (variant?.desi ?? product.desi ?? 0) * qty;
     out.push({
       productId: product.id,
       ...(variant ? { variantId: variant.id } : {}),
+      ...(sku ? { sku } : {}),
       name: variant ? `${product.name} · ${variant.name}` : product.name,
       category: product.category ?? "General",
       itemType: product.itemType ?? "PHYSICAL",
@@ -276,26 +304,51 @@ export function priceCart(catalog: Catalog, lines: readonly CartLine[], options:
   const subtotal = out.reduce((s, l) => s + l.total, 0);
   const physical = out.some((l) => l.itemType === "PHYSICAL");
   const s = catalog.shipping;
-  let shipping = s && physical && !(s.freeOver !== undefined && subtotal >= s.freeOver) ? s.flat : 0;
+  const rules = catalog.shippingRules;
+  let shipping = 0;
+  let shippingLabel = s?.label ?? "Shipping";
+  let shippingVatRate = s?.vatRate ?? 20;
+  let chargesShipping = !!s && physical && s.flat > 0;
+  let codFee = 0;
+  let method: string | undefined;
+  if (rules) {
+    chargesShipping = false;
+    if (physical) {
+      const choice = options.shipping ?? {};
+      const picked = pickShipping(rules, { subtotal, weight, desi, region: choice.region }, choice.method || undefined);
+      if (!picked) return { ok: false, issues: [{ index: -1, code: "shipping-unavailable" }] };
+      if (choice.cod && picked.codFee === undefined) return { ok: false, issues: [{ index: -1, code: "shipping-unavailable" }] };
+      shipping = picked.amount;
+      shippingLabel = picked.label;
+      shippingVatRate = picked.vatRate;
+      chargesShipping = picked.amount > 0;
+      method = picked.methodId;
+      if (choice.cod) codFee = picked.codFee ?? 0;
+    }
+  } else {
+    shipping = s && physical && !(s.freeOver !== undefined && subtotal >= s.freeOver) ? s.flat : 0;
+  }
   let discount = 0;
   let applied: Quote["coupon"];
   const code = typeof options.coupon === "string" ? options.coupon.trim() : "";
   if (code) {
     const now = options.now === undefined ? Date.now() : +options.now;
-    const r = resolveCoupon(catalog, out, subtotal, code, now, !!s && physical && s.flat > 0);
+    const r = resolveCoupon(catalog, out, subtotal, code, now, chargesShipping);
     if (typeof r === "string") return { ok: false, issues: [{ index: -1, code: r }] };
     allocate(out, r.eligible, r.discount);
     discount = r.discount;
     if (r.coupon.kind === "free-shipping") shipping = 0;
     applied = { code: r.coupon.code, kind: r.coupon.kind };
   }
+  // The cash-on-delivery fee is a service charge: a free-shipping code does not waive it.
+  shipping += codFee;
   const vatByRate: Record<string, number> = {};
   for (const l of out) {
     l.vat = vatOf(l.total - l.discount, l.vatRate);
     vatByRate[String(l.vatRate)] = (vatByRate[String(l.vatRate)] ?? 0) + l.vat;
   }
   if (shipping > 0) {
-    const r = s?.vatRate ?? 20;
+    const r = shippingVatRate;
     vatByRate[String(r)] = (vatByRate[String(r)] ?? 0) + vatOf(shipping, r);
   }
   const vat = Object.values(vatByRate).reduce((a, b) => a + b, 0);
@@ -308,7 +361,9 @@ export function priceCart(catalog: Catalog, lines: readonly CartLine[], options:
       discount,
       ...(applied ? { coupon: applied } : {}),
       shipping,
-      shippingLabel: s?.label ?? "Shipping",
+      shippingLabel,
+      ...(method ? { shippingMethod: method } : {}),
+      ...(codFee > 0 ? { codFee } : {}),
       vatByRate,
       vat,
       total: subtotal - discount + shipping,
