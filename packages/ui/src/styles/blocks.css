@@ -2,6 +2,8 @@
 
 /* Commerce and review parts (StarRating, ReviewScore, ProductCard, ProductGrid) live in their own file. */
 @import "./commerce.css";
+/* Layout & widget blocks (container, columns, widgets). */
+@import "./layout.css";
 
 /* ------------------------------------------------------------------ */
 /* Block infrastructure (layer 1): Section, Container, SectionHeader,   */

@@ -1,0 +1,3 @@
+/* @vamos-ui/builder admin UI styles. Import after @vamos-ui/react/styles.css. */
+@import "./shell/shell.css";
+@import "./editor/editor.css";

@@ -58,7 +58,10 @@ export interface SchemaFormProps<S extends z.ZodObject = z.ZodObject> {
   value: Record<string, unknown>;
   onChange: (value: Record<string, unknown>) => void;
   fields?: SchemaFieldHints;
-  /** Custom widgets by name (`fields.x.widget` or `f.*({ widget })`). */
+  /**
+   * Custom widgets by name (`fields.x.widget` or `f.*({ widget })`). `widgets.image` is used for
+   * every `f.image()` field, also inside groups and lists (a media library picker).
+   */
   widgets?: Record<string, WidgetComponent>;
   /** Validation issues to show under the fields (`zodError.issues`). */
   errors?: readonly SchemaFormIssue[] | z.ZodError | null;
@@ -256,8 +259,11 @@ function widgetFor(schema: z.ZodType, meta: FieldMeta | undefined, hint: SchemaF
     case "list":
     case "social":
       return "list";
-    case "group":
     case "image":
+      // A custom `widgets.image` (media picker) takes over every image, nested ones included;
+      // without one an image is edited as a group (src, alt, size).
+      return "image";
+    case "group":
     case "link":
     case "cta":
     case "money":
@@ -291,7 +297,8 @@ function FieldNode({ ctx, name, schema, value, onChange, path, hint, nested }: F
 
   const plain = localized ? readLocalized(value, ctx.locale) : value;
   const write = (v: unknown) => onChange(localized ? writeLocalized(value, v, ctx.locale) : v);
-  const widget = widgetFor(inner, meta, hint);
+  const picked = widgetFor(inner, meta, hint);
+  const widget = picked === "image" && !ctx.widgets?.image ? "group" : picked;
 
   if (widget === "group") return <GroupNode ctx={ctx} label={label} help={help} schema={inner} value={plain} onChange={write} path={path} nested={nested} />;
   if (widget === "list") return <ListNode ctx={ctx} label={label} help={help} schema={inner} meta={meta} value={plain} onChange={write} path={path} error={error} />;

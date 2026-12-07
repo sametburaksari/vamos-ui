@@ -18,6 +18,10 @@ export type LintCode =
   | "violet-accent"
   | "newer-version"
   | "missing-migration"
+  | "missing-alt"
+  | "unknown-slot"
+  | "slot-not-allowed"
+  | "slot-min"
   | (string & {});
 
 export interface LintIssueInput {

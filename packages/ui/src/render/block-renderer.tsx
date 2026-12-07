@@ -133,6 +133,9 @@ function renderNode(n: PreparedNode, ctx: Ctx, key: string): React.ReactNode {
   if (n.status === "unknown") {
     return ctx.dev ? <BlockNotice key={key} type={node.type} blockId={node.id} title={ctx.t("unknownBlock", { type: node.type })} hint={ctx.t("unknownBlockHint")} /> : null;
   }
+  if (n.status === "misplaced") {
+    return ctx.dev ? <BlockNotice key={key} tone="warning" type={node.type} blockId={node.id} title={ctx.t("misplacedBlock", { type: node.type })} hint={ctx.t("misplacedBlockHint")} /> : null;
+  }
   if (n.status === "unrenderable" || !def?.component) {
     return ctx.dev ? (
       <BlockNotice key={key} type={node.type} blockId={node.id} title={ctx.t("invalidBlock", { type: node.type })} hint={def?.component ? ctx.t("invalidBlockHint", { count: n.replaced.length || 1 }) : undefined} />
@@ -145,7 +148,7 @@ function renderNode(n: PreparedNode, ctx: Ctx, key: string): React.ReactNode {
   }
 
   const Component = def.component as React.ComponentType<BlockComponentProps>;
-  const slots = Object.fromEntries(Object.entries(n.slots).map(([k, list]) => [k, renderList(list, ctx, `${key}-${k}`)]));
+  const slots = Object.fromEntries(Object.entries(n.slots).map(([k, list]) => [k, renderList(list, ctx, `${key}-${k}`, n.depth + 1)]));
   const element = (
     <Component
       {...n.props}
@@ -159,7 +162,7 @@ function renderNode(n: PreparedNode, ctx: Ctx, key: string): React.ReactNode {
       components={ctx.opts.components}
       editMode={ctx.opts.editMode}
       slots={slots}
-      block={{ id: node.id, type: node.type, mode: ctx.opts.editMode ? "edit" : "view", v: node.v ?? def.version }}
+      block={{ id: node.id, type: node.type, mode: ctx.opts.editMode ? "edit" : "view", v: node.v ?? def.version, depth: n.depth, parent: n.parent }}
     />
   );
   const notice =
@@ -189,18 +192,30 @@ function renderNode(n: PreparedNode, ctx: Ctx, key: string): React.ReactNode {
   );
 }
 
-/** Renders a list; consecutive core text blocks share one prose wrapper. */
-function renderList(list: readonly PreparedNode[], ctx: Ctx, keyPrefix: string): React.ReactNode[] {
+/**
+ * Renders a list; consecutive core text blocks share one prose wrapper. At the top level the
+ * wrapper sits in a content-width `Container`, so the text keeps the reading measure but starts on
+ * the same edge as the sections around it (a centred prose column looked offset); inside a slot (`depth > 0`) it is a plain `div`, because
+ * the layout block around it already owns width and gutters.
+ */
+function renderList(list: readonly PreparedNode[], ctx: Ctx, keyPrefix: string, depth = 0): React.ReactNode[] {
   const out: React.ReactNode[] = [];
   let run: PreparedNode[] = [];
   const flush = (i: number) => {
     if (!run.length) return;
     const items = run;
     run = [];
+    const children = items.map((n, j) => renderCore(n, ctx, `${keyPrefix}-${i}-${j}`));
     out.push(
-      <Container key={`${keyPrefix}-prose-${i}`} size="prose" className={cn("prose-ui vb-prose", ctx.opts.proseClassName)}>
-        {items.map((n, j) => renderCore(n, ctx, `${keyPrefix}-${i}-${j}`))}
-      </Container>,
+      depth > 0 ? (
+        <div key={`${keyPrefix}-prose-${i}`} className={cn("prose-ui vb-prose", ctx.opts.proseClassName)}>
+          {children}
+        </div>
+      ) : (
+        <Container key={`${keyPrefix}-prose-${i}`}>
+          <div className={cn("prose-ui vb-prose", ctx.opts.proseClassName)}>{children}</div>
+        </Container>
+      ),
     );
   };
   list.forEach((n, i) => {

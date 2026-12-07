@@ -9,6 +9,11 @@
  *   base64(HMAC-SHA256(merchant_key, merchant_oid + merchant_salt + status + total_amount)). Answer
  *   with the plain text `OK` (`PAYTR_CALLBACK_OK`), also for repeated notifications.
  *
+ * - Refunds, `createPaytrRefund` → POST https://www.paytr.com/odeme/iade (dev.paytr.com/iade-api) with
+ *   paytr_token = base64(HMAC-SHA256(merchant_key, merchant_id + merchant_oid + return_amount +
+ *   merchant_salt)); return_amount is a decimal string ("10.25"), not kuruş. Refunds show up in the
+ *   order status query (POST /odeme/durum-sorgu, `returns` array), which is not wrapped here.
+ *
  * `testMode` is on unless you pass `testMode: false`. Keys are only what you pass (read them from
  * env); they are never logged or put in error messages.
  */
@@ -212,5 +217,77 @@ export async function verifyPaytrCallback(config: Pick<PaytrConfig, "merchantKey
     testMode: get(fields, "test_mode") === "1",
     failedReasonCode: get(fields, "failed_reason_code"),
     failedReasonMsg: get(fields, "failed_reason_msg"),
+  };
+}
+
+export const PAYTR_REFUND_URL = "https://www.paytr.com/odeme/iade";
+
+export interface PaytrRefundRequest {
+  merchantOid: string;
+  /** Amount to give back, decimal string ("10.25"); several partial refunds are allowed up to the total. */
+  amount: string;
+  /** Your own refund reference (letters and digits, up to 64), to tell partial refunds apart. */
+  referenceNo?: string;
+}
+
+export interface PaytrRefundResult {
+  ok: boolean;
+  isTest?: boolean;
+  merchantOid?: string;
+  returnAmount?: string;
+  referenceNo?: string;
+  errNo?: string;
+  errMsg?: string;
+  raw: Record<string, unknown>;
+}
+
+/** The form fields of a refund request, `paytr_token` included. Pure; exported for tests. */
+export async function paytrRefundFields(config: Pick<PaytrConfig, "merchantId" | "merchantKey" | "merchantSalt">, req: PaytrRefundRequest): Promise<Record<string, string>> {
+  const merchantId = requireSetting(config.merchantId, "PayTR merchantId");
+  const merchantKey = requireSetting(config.merchantKey, "PayTR merchantKey");
+  const merchantSalt = requireSetting(config.merchantSalt, "PayTR merchantSalt");
+  if (!/^[A-Za-z0-9]{1,64}$/.test(req.merchantOid ?? "")) throw new RangeError("PayTR: merchantOid must be 1–64 letters or digits");
+  if (req.referenceNo !== undefined && !/^[A-Za-z0-9]{1,64}$/.test(req.referenceNo)) throw new RangeError("PayTR: referenceNo must be 1–64 letters or digits");
+  const units = toUnits(req.amount, 2);
+  if (units <= 0n) throw new RangeError("PayTR: refund amount must be positive");
+  const returnAmount = `${units / 100n}.${String(units % 100n).padStart(2, "0")}`;
+  const fields: Record<string, string> = {
+    merchant_id: merchantId,
+    merchant_oid: req.merchantOid,
+    return_amount: returnAmount,
+    paytr_token: toBase64(await hmacSha256(merchantKey, merchantId + req.merchantOid + returnAmount + merchantSalt)),
+  };
+  if (req.referenceNo) fields.reference_no = req.referenceNo;
+  return fields;
+}
+
+/**
+ * Refunds a PayTR payment (full or partial). Never throws on a refusal: check `ok`, `errNo`, `errMsg`.
+ *
+ * ```ts
+ * const r = await createPaytrRefund(paytrConfig, { merchantOid: order.id, amount: "149.90", referenceNo: "RET1" });
+ * if (r.ok) await returns.markRefunded(retId, { ref: r.referenceNo });
+ * ```
+ */
+export async function createPaytrRefund(config: PaytrConfig & { refundUrl?: string }, req: PaytrRefundRequest): Promise<PaytrRefundResult> {
+  const fields = await paytrRefundFields(config, req);
+  const f = config.fetch ?? globalThis.fetch;
+  const res = await f(config.refundUrl ?? PAYTR_REFUND_URL, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fields).toString() });
+  let json: Record<string, unknown>;
+  try {
+    json = (await res.json()) as Record<string, unknown>;
+  } catch {
+    throw new PaytrError(`PayTR: HTTP ${res.status} without a JSON body`);
+  }
+  const str = (v: unknown) => (v === undefined || v === null ? undefined : String(v));
+  return {
+    ok: json.status === "success",
+    ...(json.is_test !== undefined ? { isTest: String(json.is_test) === "1" } : {}),
+    merchantOid: str(json.merchant_oid),
+    returnAmount: str(json.return_amount),
+    referenceNo: str(json.reference_no),
+    errNo: str(json.err_no),
+    errMsg: str(json.err_msg),
+    raw: json,
   };
 }

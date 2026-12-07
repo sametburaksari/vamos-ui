@@ -133,6 +133,8 @@ export interface BlockNode<P = Record<string, unknown>> {
   anchor?: string;
   hidden?: boolean;
   schedule?: BlockSchedule;
+  /** Editor-only name (navigator, inspector). Optional; renderers ignore it. */
+  label?: string;
 }
 
 export interface SeoMeta {

@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@import "@vamos-ui/react/styles.css";
+@import "@vamos-ui/builder/react/styles.css";
+
+/* Classes used inside the packages (the kit's own @source covers @vamos-ui/react). */
+@source "../../../node_modules/@vamos-ui/builder/src";
+@source "../../../node_modules/@vamos-ui/commerce-admin/src";
+@source "../../";

@@ -199,3 +199,23 @@ describe("paste conversion", () => {
     expect(cleanPastedHtml(html)).toBe("<p><strong>Bold</strong></p>");
   });
 });
+
+describe("block labels (editor-only names)", () => {
+  it("survive the editor round trip on text and component blocks", () => {
+    const doc: VamosDoc = {
+      version: 1,
+      blocks: [
+        { id: "b_lbl001", type: "paragraph", label: "Opening line", content: [{ text: "Hi" }] },
+        { id: "b_lbl002", type: "intro", v: 2, label: "Top banner", props: { title: { en: "Dinner" } } },
+      ],
+    };
+    const back = fromProseMirror(toProseMirror(doc, testRegistry), { base: doc });
+    expect(back.blocks.map((b) => b.label)).toEqual(["Opening line", "Top banner"]);
+  });
+
+  it("are optional in the stored format and capped at 80 characters", () => {
+    expect(VamosDocSchema.safeParse({ version: 1, blocks: [{ id: "b_lbl001", type: "paragraph", content: [] }] }).success).toBe(true);
+    expect(VamosDocSchema.safeParse({ version: 1, blocks: [{ id: "b_lbl001", type: "paragraph", label: "Intro", content: [] }] }).success).toBe(true);
+    expect(VamosDocSchema.safeParse({ version: 1, blocks: [{ id: "b_lbl001", type: "paragraph", label: "x".repeat(81), content: [] }] }).success).toBe(false);
+  });
+});

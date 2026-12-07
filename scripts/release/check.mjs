@@ -83,7 +83,8 @@ const nm = path.join(dir, "node_modules");
     for (const t of typeof value === "string" ? [value] : Object.values(value)) targets.push([key, t]);
   }
   for (const [key, t] of targets) if (!fs.existsSync(path.join(root, t))) fail(`${pkg.name}: export "${key}" points at ${t}, which is not in the package.`);
-  const jsEntries = Object.entries(manifest.exports ?? {}).filter(([k, v]) => !k.includes("*") && typeof v === "object").map(([k]) => (k === "." ? pkg.name : `${pkg.name}/${k.slice(2)}`));
+  // `*/testing` entries import vitest, an optional peer, so they are not loaded here.
+  const jsEntries = Object.entries(manifest.exports ?? {}).filter(([k, v]) => !k.includes("*") && typeof v === "object" && !k.endsWith("/testing")).map(([k]) => (k === "." ? pkg.name : `${pkg.name}/${k.slice(2)}`));
   const loader = `const r = await Promise.allSettled(${JSON.stringify(jsEntries)}.map((m) => import(m)));
     const bad = r.map((x, i) => [x, ${JSON.stringify(jsEntries)}[i]]).filter(([x]) => x.status === "rejected").map(([x, m]) => m + ": " + String(x.reason?.message ?? x.reason).split("\\n")[0]);
     console.log(JSON.stringify(bad));`;
