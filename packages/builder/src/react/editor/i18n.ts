@@ -88,7 +88,7 @@ const en = {
   cat_site: "Site",
 
   core_heading: "Heading",
-  core_paragraph: "Text",
+  core_paragraph: "Paragraph",
   core_list: "List",
   core_quote: "Quote",
   core_divider: "Divider",
@@ -194,6 +194,7 @@ const en = {
   unknownBlockHint: "The site no longer registers this block. It stays in the page; delete it or restore the block.",
   invalidProps: "Some fields need attention.",
   textContent: "Text",
+  textFormattingHint: "Bold, italic and links in this text are lost when you edit it here.",
   headingLevel: "Level",
   listOrdered: "Numbered list",
   quoteCite: "Source",
@@ -274,6 +275,12 @@ const en = {
   pasted: "Pasted {count} block(s).",
   pasteEmpty: "The clipboard has no blocks to paste.",
   keyboardHelp: "Keyboard shortcuts",
+  updatedToast: "Live page updated.",
+  scheduleCancelledToast: "Scheduled publishing cancelled.",
+  unpublishedToast: "Page taken offline. It is a draft again.",
+  inserted: "{name} added.",
+  conflictReloaded: "Loaded the latest version from the server.",
+  editor: "Page editor",
 } as const;
 
 export type EditorTextKey = keyof typeof en;
@@ -364,7 +371,7 @@ const tr: EditorMessages = {
   cat_site: "Site",
 
   core_heading: "Başlık",
-  core_paragraph: "Metin",
+  core_paragraph: "Paragraf",
   core_list: "Liste",
   core_quote: "Alıntı",
   core_divider: "Ayırıcı",
@@ -468,6 +475,7 @@ const tr: EditorMessages = {
   unknownBlockHint: "Site bu bloğu artık tanımıyor. Sayfada kalır; silin ya da bloğu geri ekleyin.",
   invalidProps: "Bazı alanlar düzeltilmeli.",
   textContent: "Metin",
+  textFormattingHint: "Bu metindeki kalın, italik ve bağlantılar burada düzenleyince kaybolur.",
   headingLevel: "Düzey",
   listOrdered: "Numaralı liste",
   quoteCite: "Kaynak",
@@ -545,6 +553,12 @@ const tr: EditorMessages = {
   pasted: "{count} blok yapıştırıldı.",
   pasteEmpty: "Panoda yapıştırılacak blok yok.",
   keyboardHelp: "Klavye kısayolları",
+  updatedToast: "Yayındaki sayfa güncellendi.",
+  scheduleCancelledToast: "Zamanlanmış yayın iptal edildi.",
+  unpublishedToast: "Sayfa yayından kaldırıldı, yeniden taslak.",
+  inserted: "{name} eklendi.",
+  conflictReloaded: "Sunucudaki son sürüm yüklendi.",
+  editor: "Sayfa düzenleyici",
 };
 
 export const editorMessages: Record<string, EditorMessages> = { en, tr };
