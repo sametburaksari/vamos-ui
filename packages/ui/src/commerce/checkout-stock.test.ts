@@ -56,6 +56,17 @@ const cbReq = (cookie: string) => new Request("https://shop.test/api/checkout/ca
 const cookiePair = (res: Response) => (res.headers.get("set-cookie") ?? "").split(";")[0]!;
 
 describe("createCheckout with inventory and orders", () => {
+  it("stores a custom provider name on the paid order", async () => {
+    const db = await setupDb();
+    const notified: PaidOrder[] = [];
+    const checkout = createCheckout({ catalog, iyzico: { ...IYZ, fetch: fakeIyzico().fetch }, orderSecret: SECRET, inventory: db.inventory, orders: db.orders, provider: "test payment", notify: (o) => void notified.push(o), log: () => {} });
+    const res = await checkout.start(startReq({ lines: [{ productId: "mug", variantId: "sand", qty: 1 }], buyer }));
+    const { order } = (await res.json()) as { order: string };
+    await checkout.callback(cbReq(cookiePair(res)));
+    expect((await db.orders.get(order))!).toMatchObject({ status: "paid", payment: { provider: "test payment" } });
+    expect(notified[0]!.provider).toBe("test payment");
+  });
+
   it("reserves on start, refuses when sold out, commits and stores the paid order once", async () => {
     const db = await setupDb();
     const notified: PaidOrder[] = [];

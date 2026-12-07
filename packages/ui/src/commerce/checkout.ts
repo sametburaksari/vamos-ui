@@ -53,6 +53,8 @@ export interface CheckoutConfig extends CheckoutStockOptions {
   log?: (message: string, detail?: unknown) => void;
   /** Clock for discount-code windows (tests). Default the real time. */
   now?: () => Date;
+  /** Provider name stored on paid orders (refunders are matched by it). Default `"iyzico"`; a test double can name itself. */
+  provider?: string;
 }
 
 export const ORDER_COOKIE = "vb_order";
@@ -261,7 +263,7 @@ export function createCheckout(config: CheckoutConfig) {
       log("payment does not match the order", { order: order.id, basketId: result.basketId, price: result.price, expected });
       return failed("mismatch");
     }
-    const paid: PaidOrder = { ...order, paidAt: new Date().toISOString(), provider: "iyzico", paymentId: result.paymentId, paidPrice: result.paidPrice, installment: result.installment };
+    const paid: PaidOrder = { ...order, paidAt: new Date().toISOString(), provider: config.provider ?? "iyzico", paymentId: result.paymentId, paidPrice: result.paidPrice, installment: result.installment };
     let first = true;
     try {
       first = await stock.paid(paid);
