@@ -45,13 +45,21 @@ export function buildNav(admin: Pick<AdminContextValue, "session" | "extensions"
     }
     let g = groups.get(n.group);
     if (!g) {
-      g = { type: "group", id: `group.${n.group}`, label: n.group, items: [] };
+      g = { type: "group", id: `group.${n.group}`, label: groupHeading(n.group, items, locale), items: [] };
       groups.set(n.group, g);
       out.push(g);
     }
     g.items.push(toItem(n));
   }
   return out;
+}
+
+/** Sidebar heading for a nav group: the first `groupLabel` given for it, else the id title-cased ("commerce" → "Commerce"). */
+export function groupHeading(group: string, items: readonly AdminNavItem[], locale: string): string {
+  const named = items.find((n) => n.group === group && n.groupLabel !== undefined);
+  if (named) return pickText(named.groupLabel, locale);
+  const words = group.replace(/[-_.]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export function AdminLayout({ siteUrl, children }: { siteUrl?: string; children: React.ReactNode }) {

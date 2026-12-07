@@ -51,6 +51,13 @@ export const IconStore = icon("Store", <><path d="M4.5 9.5 6 4.5h12l1.5 5" /><pa
 export const IconOrders = icon("Orders", <><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2Z" /><path d="M9 8.5h6M9 12h6" /></>);
 export const IconBox = icon("Box", <><path d="m12 3.5 8 4v9l-8 4-8-4v-9Z" /><path d="m4 7.5 8 4 8-4M12 11.5v9" /></>);
 export const IconChart = icon("Chart", <><path d="M4.5 19.5h15" /><path d="M7.5 16v-5M12 16V7M16.5 16v-8" /></>);
+export const IconBoxes = icon("Boxes", <><rect x="3.5" y="12.5" width="7.5" height="7" rx="1" /><rect x="13" y="12.5" width="7.5" height="7" rx="1" /><rect x="8.25" y="4.5" width="7.5" height="7" rx="1" /><path d="M6 12.5v2M15.5 12.5v2M10.75 4.5v2" /></>);
+export const IconReturn = icon("Return", <><path d="M9 14.5 4.5 10 9 5.5" /><path d="M4.5 10h10a5 5 0 0 1 0 10H11" /></>);
+export const IconTicket = icon("Ticket", <><path d="M3.5 8.5V6a1.5 1.5 0 0 1 1.5-1.5h14A1.5 1.5 0 0 1 20.5 6v2.5a3.5 3.5 0 0 0 0 7V18a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18v-2.5a3.5 3.5 0 0 0 0-7Z" /><path d="m9.5 14.5 5-5" /><circle cx="9.75" cy="9.75" r=".75" /><circle cx="14.25" cy="14.25" r=".75" /></>);
+export const IconTruck = icon("Truck", <><path d="M2.5 6.5h11v10h-11Z" /><path d="M13.5 9.5h4l3 3.5v3.5h-7" /><circle cx="6.5" cy="17.5" r="1.75" /><circle cx="17" cy="17.5" r="1.75" /></>);
+export const IconSliders = icon("Sliders", <><path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1" /><circle cx="15" cy="6.5" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="17.5" r="2" /></>);
+export const IconGlobe = icon("Globe", <><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.6 3.5 5.4 3.5 8.5s-1.1 5.9-3.5 8.5M12 3.5C9.6 6.1 8.5 8.9 8.5 12s1.1 5.9 3.5 8.5" /><path d="M5 7.5h14M5 16.5h14" /></>);
+export const IconInvoice = icon("Invoice", <><path d="M14 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8Z" /><path d="M14 3.5V8h4.5" /><path d="M12 10.5v7M14 11.75h-2.75a1.25 1.25 0 0 0 0 2.5h1.5a1.25 1.25 0 0 1 0 2.5H10" /></>);
 
 /** Icons the admin API's nav items can name (`AdminNavItem.icon`). Unknown names fall back to a generic icon. */
 export const navIcons: Record<string, ReturnType<typeof icon>> = {
@@ -69,8 +76,25 @@ export const navIcons: Record<string, ReturnType<typeof icon>> = {
   store: IconStore,
   shop: IconStore,
   orders: IconOrders,
+  receipt: IconOrders,
   products: IconBox,
-  inventory: IconBox,
+  package: IconBox,
+  inventory: IconBoxes,
+  boxes: IconBoxes,
+  stock: IconBoxes,
+  returns: IconReturn,
+  "undo-2": IconReturn,
+  coupons: IconTicket,
+  ticket: IconTicket,
+  "ticket-percent": IconTicket,
+  shipping: IconTruck,
+  truck: IconTruck,
+  sliders: IconSliders,
+  "store-settings": IconSliders,
+  marketplaces: IconGlobe,
+  globe: IconGlobe,
+  invoices: IconInvoice,
+  "file-text": IconInvoice,
   reports: IconChart,
   chart: IconChart,
   extension: IconPuzzle,

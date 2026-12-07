@@ -355,4 +355,16 @@ describe("commerceAdmin API", () => {
     expect((await env.api(new Request(`${ORIGIN}/admin/api/commerce/cron`, { headers: { "x-commerce-cron-secret": "anything" } }))).status).toBe(404);
     expect(() => commerceAdmin({ cronSecret: "short" })).toThrow(/24 characters/);
   });
+
+  it("nav: one localized store group, a distinct icon per item", () => {
+    const fakeMarket = { id: "mkt", name: "Market" } as unknown as MarketplaceAdapter;
+    const fakeInvoices = { id: "inv" } as unknown as InvoiceProvider;
+    const nav = commerceAdmin({ marketplaces: [fakeMarket], invoiceProvider: fakeInvoices }).nav ?? [];
+    expect(nav.map((n) => n.id)).toEqual(["overview", "orders", "products", "inventory", "returns", "coupons", "shipping", "settings", "marketplaces", "invoices"]);
+    expect(nav.every((n) => n.group === "commerce")).toBe(true);
+    expect(nav[0]!.groupLabel).toEqual({ en: "Store", tr: "Mağaza" });
+    const icons = nav.map((n) => n.icon);
+    expect(icons.every(Boolean)).toBe(true);
+    expect(new Set(icons).size).toBe(icons.length);
+  });
 });

@@ -85,7 +85,10 @@ export interface AdminNavItem {
   permission?: Permission;
   /** Sort order (core items use 10, 20, …). */
   order?: number;
+  /** Items sharing a group id are listed together under one sidebar heading. */
   group?: string;
+  /** Localized heading for `group` (first item that sets it wins). Falls back to the group id, title-cased. */
+  groupLabel?: string | Record<string, string>;
 }
 
 export interface AdminExtension {

@@ -680,7 +680,8 @@ export function commerceAdmin(opts: CommerceAdminOptions = {}): AdminExtension {
     permission: p === "settings" || p === "shipping" ? "commerce.settings" : "commerce.view",
     order: 70 + i / 10,
     group: "commerce",
-    icon: { "": "store", orders: "receipt", products: "package", inventory: "boxes", returns: "undo-2", coupons: "ticket-percent", shipping: "truck", settings: "settings", marketplaces: "store", invoices: "file-text" }[p],
+    groupLabel: navLabels.group,
+    icon: { "": "store", orders: "receipt", products: "package", inventory: "boxes", returns: "undo-2", coupons: "ticket-percent", shipping: "truck", settings: "sliders", marketplaces: "globe", invoices: "file-text" }[p],
   }));
 
   const roles = (p: CommercePermission): Role[] => opts.roles?.[p] ?? ["shop_manager"];

@@ -1,6 +1,7 @@
 // Navigation labels the API extension adds to the admin sidebar (English + Turkish).
 export const navLabels = {
-  overview: { en: "Store", tr: "Mağaza" },
+  group: { en: "Store", tr: "Mağaza" },
+  overview: { en: "Overview", tr: "Genel bakış" },
   orders: { en: "Orders", tr: "Siparişler" },
   products: { en: "Products", tr: "Ürünler" },
   inventory: { en: "Stock", tr: "Stok" },
