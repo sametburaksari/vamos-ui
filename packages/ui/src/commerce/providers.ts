@@ -60,6 +60,10 @@ export interface MarketplaceOrder {
   order: PaidOrder;
   /** Marketplace status text ("Created", "Picking", "Shipped" …). */
   externalStatus?: string;
+  /** When the marketplace last changed it (ISO). */
+  updatedAt?: string;
+  /** Shipment the marketplace already assigned. */
+  tracking?: { carrier: string; number: string; url?: string };
 }
 
 /** Link between a store SKU and the marketplace's product. */

@@ -70,8 +70,11 @@ export interface ShipmentRequest {
   orderId: string;
   /** Manual carriers: the number from the merchant's carrier receipt. API carriers ignore it. */
   trackingNumber?: string;
-  recipient?: { name: string; phone?: string; address: string; district?: string; city: string; zipCode?: string; country?: string };
-  parcels?: { weight?: number; desi?: number }[];
+  recipient?: { name: string; email?: string; phone?: string; address: string; district?: string; city: string; zipCode?: string; country?: string };
+  /** Weight in kg, desi, and optional dimensions in cm. */
+  parcels?: { weight?: number; desi?: number; length?: number; width?: number; height?: number }[];
+  /** Carrier-side sender / warehouse reference when the merchant has several. */
+  senderId?: string;
   /** Cash on delivery amount, minor units. */
   codAmount?: number;
   reference?: string;
@@ -103,9 +106,10 @@ export interface CarrierAdapter {
   readonly name: string;
   createShipment(req: ShipmentRequest): Promise<Shipment>;
   /** `unknown` when the carrier cannot be asked (manual carriers). */
-  getStatus(trackingNumber: string): Promise<ShipmentStatusResult>;
+  /** `shipment` (as `createShipment` returned it) is passed when known, for carriers that work by their own id. */
+  getStatus(trackingNumber: string, shipment?: Shipment): Promise<ShipmentStatusResult>;
   /** True when the carrier cancelled it (or nothing needed cancelling). */
-  cancel(trackingNumber: string): Promise<boolean>;
+  cancel(trackingNumber: string, shipment?: Shipment): Promise<boolean>;
 }
 
 /**
