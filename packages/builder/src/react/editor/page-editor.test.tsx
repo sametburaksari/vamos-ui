@@ -245,6 +245,36 @@ describe("PageEditor: canvas selection + inspector", () => {
     expect(within(screen.getByRole("navigation", { name: /selected block path/i })).getByRole("button", { name: "Text" })).toHaveAttribute("aria-current", "true");
   });
 
+  it("core text blocks are edited with the rich-text editor; bold and links survive the save", async () => {
+    const doc = sampleDoc();
+    doc.blocks.push({ id: "b_para01", type: "paragraph", content: [{ text: "Bread is " }, { text: "fresh", marks: [{ type: "bold" }] }, { text: ", see the " }, { text: "menu", marks: [{ type: "link", href: "/menu" }] }] });
+    const { raw } = await setup({ page: makePage(doc) });
+    const d = await canvasDoc();
+    act(() => {
+      fireEvent.click(d.querySelector('[data-block-id="b_para01"]')!);
+    });
+    const inspector = screen.getByRole("complementary", { name: /block settings/i });
+    const box = await within(inspector).findByRole("textbox", { name: "Text" });
+    await waitFor(() => expect(within(box).getByText("fresh").tagName).toBe("STRONG"));
+    expect(within(box).getByText("menu").closest("a")).toHaveAttribute("href", "/menu");
+    expect(inspector.querySelector("textarea")).toBeNull();
+    expect(within(inspector).queryByText(/lost when you edit/i)).toBeNull();
+
+    // Type at the end through the editor (jsdom cannot drive contenteditable input).
+    const editor = (box as unknown as { editor: { commands: { focus: (p: string) => void; insertContent: (c: unknown) => void } } }).editor;
+    act(() => {
+      editor.commands.focus("end");
+      editor.commands.insertContent({ type: "text", text: " today", marks: [{ type: "italic" }] });
+    });
+    act(() => {
+      fireEvent.blur(box);
+    });
+    fireEvent.click(document.querySelector(".vbe-save")!);
+    await waitFor(() => expect(raw.pages.saveDraft).toHaveBeenCalled());
+    const saved = (raw.pages.saveDraft.mock.calls.at(-1)![1] as VamosDoc).blocks.find((b) => b.id === "b_para01")!;
+    expect(saved.content).toEqual([{ text: "Bread is " }, { text: "fresh", marks: [{ type: "bold" }] }, { text: ", see the " }, { text: "menu", marks: [{ type: "link", href: "/menu" }] }, { text: " today", marks: [{ type: "italic" }] }]);
+  });
+
   it("switches variants and style axes", async () => {
     await setup();
     const d = await canvasDoc();

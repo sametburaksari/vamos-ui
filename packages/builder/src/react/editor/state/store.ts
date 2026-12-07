@@ -23,6 +23,7 @@ import {
   wrapNodes,
   type ContainerRef,
 } from "../../../doc/ops";
+import { applyTextEdit, type TextEdit } from "./text";
 import { defaultInsertTarget, parentOf, selectionAfterRemove, stepSelection, type InsertTarget } from "./blocks";
 
 export type Device = "desktop" | "tablet" | "mobile";
@@ -282,6 +283,10 @@ export function createEditorStore(opts: EditorStoreOptions) {
     /** Core text blocks: inline content + props (heading level). */
     setText(id: string, content: BlockNode["content"], coalesceKey = `${id}:content`): CommandResult {
       return apply((d) => mapNode(d, id, (n) => ({ ...n, content })), { coalesceKey });
+    },
+    /** Core text blocks edited with the rich-text editor: content, slots (list items, quote paragraphs) and props. */
+    setTextBlock(id: string, edit: TextEdit, coalesceKey = `${id}:content`): CommandResult {
+      return apply((d) => mapNode(d, id, (n) => applyTextEdit(n, edit)), { coalesceKey });
     },
     setVariant(id: string, variant: string | undefined): CommandResult {
       return apply((d) => setVariant(d, id, variant, opts2));

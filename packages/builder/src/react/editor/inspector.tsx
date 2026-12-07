@@ -4,8 +4,8 @@
 
 import * as React from "react";
 import { ACCENTS, getFieldMeta, inlineToText } from "@vamos-ui/react/blocks/schema";
-import type { BlockNode, BlockTheme, ImageRef } from "@vamos-ui/react/blocks/schema";
-import { SchemaForm, type SchemaFieldHints } from "@vamos-ui/react/editor";
+import type { BlockNode, BlockTheme, ImageRef, VamosDoc } from "@vamos-ui/react/blocks/schema";
+import { BlockEditor, SchemaForm, type SchemaFieldHints } from "@vamos-ui/react/editor";
 import { Button, DateTimePicker, EmptyState, Field, Input, NativeSelect, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, ToggleGroup, ToggleGroupItem } from "@vamos-ui/react";
 import { GLOBAL_SECTION_TYPE, findNode } from "../../doc/ops";
 import { useEditor, useEditorState } from "./context";
@@ -13,7 +13,7 @@ import { useTypeTitle } from "./canvas";
 import { defOf, nodeLabel } from "./state/blocks";
 import { localizeEdit } from "./state/localize";
 import { isoToLocal, localToIso } from "./state/page-meta";
-import { cleanAnchor, hasMarks, textToInline } from "./state/text";
+import { cleanAnchor, isRichTextType, mergeEditedText, textNodeToDoc, textToInline } from "./state/text";
 import type { InspectorTab } from "./state/store";
 import { editorWidgets, ImagePickerField } from "./widgets";
 import { iconForType } from "./icons";
@@ -163,11 +163,41 @@ function ContentTab({ node }: { node: BlockNode }) {
   );
 }
 
-/** Heading / paragraph / list item / quote / code: plain text + the few props they have. */
+/** Heading / paragraph / list / list item / quote: the kit's rich-text editor (bold, italic, links… kept). */
+function RichTextField({ node }: { node: BlockNode }) {
+  const { t, store, can } = useEditor();
+  // The doc the editor last emitted and the node it produced in the store. While the store still
+  // holds that node, hand the editor its own doc back so it is not reset while typing (it may hold
+  // several paragraphs that the node folds into line breaks).
+  const emitted = React.useRef<{ node: BlockNode; doc: VamosDoc } | null>(null);
+  const value = React.useMemo(() => (emitted.current?.node === node ? emitted.current.doc : textNodeToDoc(node)), [node]);
+  return (
+    <Field label={t("textContent")}>
+      <BlockEditor
+        variant="rich-text"
+        size="sm"
+        minHeight={node.type === "heading" ? "2.75rem" : "6rem"}
+        maxHeight="20rem"
+        aria-label={t("textContent")}
+        value={value}
+        readOnly={!can.write}
+        allowedBlocks={["paragraph", "heading", "list", "quote"]}
+        onChange={(doc) => {
+          const cur = findNode(store.getState().doc, node.id)?.node;
+          if (!cur) return;
+          const r = store.setTextBlock(node.id, mergeEditedText(cur, doc.blocks));
+          const next = r.ok ? findNode(store.getState().doc, node.id)?.node : undefined;
+          emitted.current = next ? { node: next, doc } : null;
+        }}
+      />
+    </Field>
+  );
+}
+
+/** Heading / paragraph / list / list item / quote / code / divider: the text + the few props they have. */
 function CoreTextForm({ node }: { node: BlockNode }) {
   const { t, store, can } = useEditor();
   const text = inlineToText(node.content);
-  const marked = hasMarks(node.content);
   const props = (node.props ?? {}) as { level?: number; ordered?: boolean; cite?: string; language?: string };
   const setText = (value: string) => store.setText(node.id, textToInline(value));
   return (
@@ -188,9 +218,10 @@ function CoreTextForm({ node }: { node: BlockNode }) {
           <Switch size="sm" checked={!!props.ordered} disabled={!can.write} onCheckedChange={(c) => store.patchProps(node.id, { ordered: c })} />
         </Field>
       ) : null}
-      {node.type !== "divider" && node.type !== "list" ? (
-        <Field label={t("textContent")} hint={marked ? t("textFormattingHint") : undefined}>
-          <Textarea rows={node.type === "heading" ? 2 : 5} value={text} disabled={!can.write} className={node.type === "code" ? "font-mono text-xs" : undefined} onChange={(e) => setText(e.target.value)} />
+      {isRichTextType(node.type) ? <RichTextField key={node.id} node={node} /> : null}
+      {node.type === "code" ? (
+        <Field label={t("textContent")}>
+          <Textarea rows={5} value={text} disabled={!can.write} className="font-mono text-xs" onChange={(e) => setText(e.target.value)} />
         </Field>
       ) : null}
       {node.type === "quote" ? (
