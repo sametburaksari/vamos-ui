@@ -109,6 +109,12 @@
 .vbe-topbar-end {
   justify-content: flex-end;
 }
+@media (max-width: 1180px) {
+  /* Narrow windows: the title gives way so the device/zoom and save/publish groups never overlap. */
+  .vbe-topbar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+}
 .vbe-title {
   min-width: 0;
   line-height: 1.2;
@@ -237,8 +243,14 @@
   font-size: 12px;
 }
 @media (max-width: 1180px) {
-  .vbe-left-tablist [role="tab"] > :not(svg) {
-    display: none;
+  /* Icon-only tabs: keep the label for assistive tech, hide it visually (the icon sits in an aria-hidden span). */
+  .vbe-left-tablist [role="tab"] > :not(svg):not([aria-hidden="true"]) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 .vbe-left-body,
