@@ -42,6 +42,12 @@ function textOf(value: unknown): string {
   return "";
 }
 
+function hasAltText(v: unknown): boolean {
+  if (typeof v === "string") return v.trim().length > 0;
+  if (v && typeof v === "object") return Object.values(v).some((x) => typeof x === "string" && x.trim().length > 0);
+  return false;
+}
+
 /** Hue of an `oklch(L C H)` string, or null. */
 export function oklchHue(color: string): number | null {
   const m = /^oklch\(\s*[\d.]+%?\s+([\d.]+)\s+([\d.]+)/.exec(color);
@@ -105,7 +111,12 @@ export function lintPage(doc: VamosDoc, registry: BlockRegistry, opts: LintOptio
         let primaries = 0;
         walkFields(def.schema, node.props, (f) => {
           const kind = f.meta?.field;
-          if (kind === "image" && f.value) hasImagery = true;
+          if (kind === "image" && f.value) {
+            hasImagery = true;
+            const img = f.value as { alt?: unknown; decorative?: boolean };
+            if (typeof img === "object" && img.decorative !== true && !hasAltText(img.alt))
+              add(node, { severity: "error", code: "missing-alt", message: "Describe the image for screen readers (alt), or mark it decorative.", path: `props.${f.path}.alt` });
+          }
           if (kind === "cta" && (f.value as { style?: string } | undefined)?.style === "primary") primaries++;
           if (!f.localized) return;
           // translation completeness
@@ -136,7 +147,27 @@ export function lintPage(doc: VamosDoc, registry: BlockRegistry, opts: LintOptio
         }
       }
     }
-    for (const list of Object.values(node.slots ?? {})) for (const c of list) visit(c, "slot");
+    const def = registry.get(node.type);
+    for (const [slot, list] of Object.entries(node.slots ?? {})) {
+      if (!Array.isArray(list)) continue;
+      if (def) {
+        const spec = def.slots?.[slot];
+        if (!spec) add(node, { code: "unknown-slot", message: `"${node.type}" has no slot "${slot}"; its blocks are not rendered.`, path: `slots.${slot}` });
+        else {
+          let placed = 0;
+          for (const c of list) {
+            const cd = registry.get(c.type);
+            if (!cd && !isCoreTextType(c.type)) continue;
+            const allowed = spec.allow ? spec.allow.includes(c.type) : cd ? cd.region === "body" : true;
+            if (!allowed) add(c, { severity: "error", code: "slot-not-allowed", message: `"${c.type}" is not allowed in ${spec.label ?? slot}; it is not rendered.`, path: `slots.${slot}` });
+            else if (spec.max !== undefined && placed >= spec.max) add(c, { severity: "error", code: "slot-not-allowed", message: `${spec.label ?? slot} takes at most ${spec.max} block(s); this one is not rendered.`, path: `slots.${slot}` });
+            else if (!c.hidden) placed++;
+          }
+          if (spec.min && placed < spec.min) add(node, { code: "slot-min", message: `Add at least ${spec.min} block(s) to ${spec.label ?? slot}.`, path: `slots.${slot}` });
+        }
+      }
+      for (const c of list) visit(c, "slot");
+    }
   };
 
   for (const n of doc.layout?.header ?? []) visit(n, "header");
