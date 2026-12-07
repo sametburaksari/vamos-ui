@@ -222,6 +222,14 @@ describe("PageEditor: inserter", () => {
 });
 
 describe("PageEditor: canvas selection + inspector", () => {
+  it("empty inspector shows a single title", async () => {
+    await setup();
+    const inspector = screen.getByRole("complementary", { name: /block settings/i });
+    expect(within(inspector).getAllByRole("heading")).toHaveLength(1);
+    expect(within(inspector).getByRole("heading", { name: "Nothing selected" })).toBeInTheDocument();
+    expect(within(inspector).queryByText("Nothing here yet")).toBeNull();
+  });
+
   it("click in the canvas selects; the inspector edits props through the store", async () => {
     await setup();
     const d = await canvasDoc();

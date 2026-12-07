@@ -6,7 +6,7 @@ import * as React from "react";
 import { ACCENTS, getFieldMeta, inlineToText } from "@vamos-ui/react/blocks/schema";
 import type { BlockNode, BlockTheme, ImageRef } from "@vamos-ui/react/blocks/schema";
 import { SchemaForm, type SchemaFieldHints } from "@vamos-ui/react/editor";
-import { Button, DateTimePicker, EmptyState, EmptyStateDescription, EmptyStateTitle, Field, Input, NativeSelect, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, ToggleGroup, ToggleGroupItem } from "@vamos-ui/react";
+import { Button, DateTimePicker, EmptyState, Field, Input, NativeSelect, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, ToggleGroup, ToggleGroupItem } from "@vamos-ui/react";
 import { GLOBAL_SECTION_TYPE, findNode } from "../../doc/ops";
 import { useEditor, useEditorState } from "./context";
 import { useTypeTitle } from "./canvas";
@@ -36,10 +36,7 @@ export function Inspector() {
   if (!node) {
     return (
       <aside className="vbe-inspector" aria-label={t("inspector")}>
-        <EmptyState size="sm" className="vbe-inspector-empty">
-          <EmptyStateTitle>{t("noSelection")}</EmptyStateTitle>
-          <EmptyStateDescription>{t("noSelectionHint")}</EmptyStateDescription>
-        </EmptyState>
+        <EmptyState size="sm" className="vbe-inspector-empty" title={t("noSelection")} description={t("noSelectionHint")} />
       </aside>
     );
   }
