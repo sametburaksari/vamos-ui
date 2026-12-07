@@ -269,7 +269,7 @@ export function BlockMenu({ node, hasSlots, trigger }: { node: BlockNode; hasSlo
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem disabled={!canRename(registry, node)} onSelect={() => actions.openRename(node.id)}>
+        <DropdownMenuItem disabled={!can.write || !canRename(registry, node)} onSelect={() => actions.openRename(node.id)}>
           {t("rename")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => store.duplicate(node.id)}>{t("duplicate")}</DropdownMenuItem>

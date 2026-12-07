@@ -7,18 +7,19 @@ let n = 0;
 const newId = () => `b_t${String(++n).padStart(4, "0")}`;
 
 describe("blocks helpers", () => {
-  it("labels: own label prop, then block title, then humanized type", () => {
+  it("labels: the node's own label, then a label prop, then block title, then humanized type", () => {
+    expect(nodeLabel(registry, { id: "b_x001", type: "hero", label: "  Spring banner " })).toBe("Spring banner");
+    expect(nodeLabel(registry, { id: "b_x001", type: "container", label: "Price box", props: { label: "Prices" } })).toBe("Price box");
     expect(nodeLabel(registry, { id: "b_x001", type: "hero" })).toBe("Hero");
     expect(nodeLabel(registry, { id: "b_x001", type: "container", props: { label: "Prices" } })).toBe("Prices");
     expect(nodeLabel(registry, { id: "b_x001", type: "mystery-box" })).toBe("Mystery box");
     expect(nodeLabel(registry, { id: "b_x001", type: "heading" }, (t) => (t === "heading" ? "Başlık" : undefined))).toBe("Başlık");
   });
 
-  it("canRename only for blocks with a label prop", () => {
+  it("every block can be renamed (core text and unknown types too)", () => {
     const labelled = defineBlock({ type: "box", version: 1, title: "Box", category: "layout", schema: z.object({ label: z.string().optional() }) });
     const reg = createRegistry([labelled, heroBlock]);
-    expect(canRename(reg, { id: "b_x001", type: "box" })).toBe(true);
-    expect(canRename(reg, { id: "b_x001", type: "hero" })).toBe(false);
+    for (const type of ["box", "hero", "paragraph", "mystery-box"]) expect(canRename(reg, { id: "b_x001", type })).toBe(true);
   });
 
   it("slot names come from the definition", () => {

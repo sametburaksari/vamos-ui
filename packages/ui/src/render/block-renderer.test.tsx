@@ -9,6 +9,13 @@ import type { VamosLinkProps } from "../lib/provider";
 const RouterLink = (p: VamosLinkProps) => <a {...p} data-router="" />;
 
 describe("renderDoc", () => {
+  it("ignores editor-only block labels", () => {
+    const doc: VamosDoc = { version: 1, blocks: [{ id: "b_lbl001", type: "paragraph", label: "Secret editor name", content: [{ text: "Visible" }] }] };
+    const { container } = render(<main>{renderDoc(doc, { registry: testRegistry, dev: false })}</main>);
+    expect(container.textContent).toContain("Visible");
+    expect(container.innerHTML).not.toContain("Secret editor name");
+  });
+
   it("renders a localized page with one h1, prose groups and JSON-LD", async () => {
     const { container } = render(<main>{renderDoc(sampleDoc, { registry: testRegistry, locale: "tr", components: { Link: RouterLink }, dev: false })}</main>);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);

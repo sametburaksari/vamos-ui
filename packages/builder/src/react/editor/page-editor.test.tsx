@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { defineBlock, f, z, type VamosDoc } from "@vamos-ui/react/blocks/schema";
 import { AdminApiError, type AdminClient, type SessionInfo } from "../../api/client";
 import type { StoredPage } from "../../repo/pages";
@@ -472,6 +473,28 @@ describe("PageEditor: library + navigator", () => {
     fireEvent.click(within(tree).getByText("Hero"));
     const inspector = screen.getByRole("complementary", { name: /block settings/i });
     await waitFor(() => expect(within(inspector).getByRole("heading", { name: "Hero" })).toBeInTheDocument());
+  });
+
+  it("rename works for any block: the navigator shows the label and the save carries it", async () => {
+    const { raw } = await setup();
+    fireEvent.mouseDown(navigatorTab(), { button: 0 });
+    fireEvent.click(navigatorTab());
+    const tree = await screen.findByRole("tree");
+    const row = within(tree).getByText("Hero").closest('[role="treeitem"]') as HTMLElement;
+    const more = within(row).getByRole("button", { name: /actions/i });
+    const user = userEvent.setup();
+    await user.click(more);
+    await user.click(await screen.findByRole("menuitem", { name: "Rename" }));
+    const dialog = await screen.findByRole("dialog", { name: /rename block/i });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Label" }), { target: { value: "Spring banner" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(within(tree).getByText("Spring banner")).toBeInTheDocument());
+    expect(within(tree).queryByText("Hero")).toBeNull();
+    fireEvent.click(document.querySelector(".vbe-save")!);
+    await waitFor(() => expect(raw.pages.saveDraft).toHaveBeenCalled());
+    const hero = (raw.pages.saveDraft.mock.calls.at(-1)![1] as VamosDoc).blocks.find((b) => b.id === "b_hero01")!;
+    expect(hero.label).toBe("Spring banner");
+    expect(hero.props).toEqual({ title: "Fresh bread every *morning*" });
   });
 });
 

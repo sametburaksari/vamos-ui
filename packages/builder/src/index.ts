@@ -34,6 +34,7 @@ export {
   setTheme,
   setAnchor,
   setHidden,
+  setLabel,
   setSchedule,
   wrapNodes,
   unwrapNode,

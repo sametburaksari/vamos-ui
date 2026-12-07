@@ -15,6 +15,7 @@ import {
   removeNode,
   setAnchor,
   setHidden,
+  setLabel,
   setSchedule,
   setTheme,
   setVariant,
@@ -168,6 +169,13 @@ describe("props and node fields", () => {
     doc = setAnchor(doc, "b_text01", "opening-hours");
     expect(code(() => setAnchor(doc, "b_hero01", "opening-hours"))).toBe("invalid_value");
     expect(code(() => setAnchor(doc, "b_hero01", "Bad Anchor"))).toBe("invalid_value");
+    doc = setLabel(doc, "b_hero01", "  Spring   banner ");
+    expect(findNode(doc, "b_hero01")?.node.label).toBe("Spring banner");
+    expect(findNode(doc, "b_hero01")?.node.props).toEqual({ title: "Fresh bread every *morning*" });
+    expect(validateDoc(doc, registry).ok).toBe(true);
+    expect(code(() => setLabel(doc, "b_hero01", "x".repeat(81)))).toBe("invalid_value");
+    doc = setLabel(doc, "b_hero01", "   ");
+    expect("label" in findNode(doc, "b_hero01")!.node).toBe(false);
     doc = setHidden(doc, "b_text01", true);
     expect(findNode(doc, "b_text01")?.node.hidden).toBe(true);
     doc = setHidden(doc, "b_text01", false);

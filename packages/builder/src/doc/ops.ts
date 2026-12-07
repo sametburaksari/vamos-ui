@@ -489,6 +489,13 @@ export function setAnchor(doc: VamosDoc, id: string, anchor: string | undefined,
   });
 }
 
+/** Editor-only block name (navigator, inspector); blank clears it. Max 80 characters. */
+export function setLabel(doc: VamosDoc, id: string, label: string | undefined): VamosDoc {
+  const clean = label?.replace(/\s+/g, " ").trim() || undefined;
+  if (clean && clean.length > 80) throw new DocOpError("invalid_value", "Block names are at most 80 characters.");
+  return mapNode(doc, id, (node) => setOrDelete(node, "label", clean));
+}
+
 export function setHidden(doc: VamosDoc, id: string, hidden: boolean): VamosDoc {
   return mapNode(doc, id, (node) => setOrDelete(node, "hidden", hidden ? true : undefined));
 }

@@ -39,16 +39,16 @@ export function slotNames(registry: BlockRegistry, node: BlockNode): string[] {
 
 /** The editor-facing name of a node: its `label` prop when the block has one, else the block title. */
 export function nodeLabel(registry: BlockRegistry, node: BlockNode, typeTitle?: (type: string) => string | undefined): string {
+  if (node.label?.trim()) return node.label.trim();
+  // Layout boxes: their accessible name is a fair default.
   const own = node.props?.label;
   if (typeof own === "string" && own.trim()) return own.trim();
   return typeTitle?.(node.type) ?? defOf(registry, node.type)?.title ?? humanize(node.type);
 }
 
-/** Whether the block has a free-text `label` prop the navigator can rename. */
-export function canRename(registry: BlockRegistry, node: BlockNode): boolean {
-  const def = defOf(registry, node.type);
-  const shape = (def?.schema as unknown as { shape?: Record<string, unknown> } | undefined)?.shape;
-  return !!shape && "label" in shape;
+/** Every block can be renamed: the name is the node's editor-only `label` (not a prop). */
+export function canRename(_registry: BlockRegistry, _node: BlockNode): boolean {
+  return true;
 }
 
 export interface PlacementCheck {

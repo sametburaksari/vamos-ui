@@ -203,7 +203,7 @@ export function RenameDialog({ id, onClose }: { id: string | null; onClose: () =
   const node = id ? findNode(doc, id)?.node : undefined;
   const [value, setValue] = React.useState("");
   React.useEffect(() => {
-    setValue(typeof node?.props?.label === "string" ? node.props.label : "");
+    setValue(node?.label ?? "");
   }, [node?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Dialog open={!!node} onOpenChange={(o) => !o && onClose()}>
@@ -211,14 +211,14 @@ export function RenameDialog({ id, onClose }: { id: string | null; onClose: () =
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (node) store.patchProps(node.id, { label: value.trim() || undefined });
+            if (node) store.setLabel(node.id, value);
             onClose();
           }}
         >
           <DialogHeader title={t("renameTitle")} description={node ? nodeLabel(registry, node) : undefined} />
           <DialogBody>
             <Field label={t("renameLabel")}>
-              <Input autoFocus maxLength={80} value={value} onChange={(e) => setValue(e.target.value)} />
+              <Input autoFocus maxLength={80} value={value} placeholder={node ? nodeLabel(registry, { ...node, label: undefined }) : undefined} onChange={(e) => setValue(e.target.value)} />
             </Field>
           </DialogBody>
           <DialogFooter>

@@ -16,6 +16,7 @@ import {
   removeNode,
   setAnchor,
   setHidden,
+  setLabel,
   setSchedule,
   setTheme,
   setVariant,
@@ -296,6 +297,10 @@ export function createEditorStore(opts: EditorStoreOptions) {
     },
     setAnchor(id: string, anchor: string | undefined): CommandResult {
       return apply((d) => setAnchor(d, id, anchor, opts2), { coalesceKey: `${id}:anchor` });
+    },
+    /** Navigator rename: the editor-only `label` of any block. */
+    setLabel(id: string, label: string | undefined): CommandResult {
+      return apply((d) => setLabel(d, id, label));
     },
     setHidden(id: string, hidden: boolean): CommandResult {
       return apply((d) => setHidden(d, id, hidden));
