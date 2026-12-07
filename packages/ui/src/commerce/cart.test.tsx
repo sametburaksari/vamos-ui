@@ -115,4 +115,18 @@ describe("CartProvider", () => {
       globalThis.fetch = original;
     }
   });
+  it("checkout reports stock that ran out (409 out-of-stock) instead of a network error", async () => {
+    const original = globalThis.fetch;
+    const shortages = [{ sku: "TEA-1", requested: 2, available: 1 }];
+    globalThis.fetch = (async () => Response.json({ error: "out-of-stock", shortages }, { status: 409 })) as typeof fetch;
+    try {
+      render(<CartProvider catalog={catalog} redirect={false}><Probe /></CartProvider>);
+      await screen.findByText(/ready/);
+      act(() => api.add("tea", { qty: 2 }));
+      const buyer = { name: "A", surname: "B", email: "a@b.test", phone: "1", address: "Street 1", city: "X" };
+      await expect(api.checkout({ buyer })).resolves.toEqual({ ok: false, error: "out-of-stock", shortages });
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
 });
