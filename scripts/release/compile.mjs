@@ -1,6 +1,6 @@
 // Compiles a workspace package (src/*.ts, imported directly inside the repo) into <package>/.npm:
 // dist/ with JS + .d.ts that Node ESM and every bundler can load, and a package.json for npm.
-// Used by packages/ui/scripts/build-npm.mjs and scripts/release/build-panel-package.mjs.
+// Used by packages/ui/scripts/build-npm.mjs and scripts/release/build-library.mjs.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

@@ -96,6 +96,28 @@ jobs:
       - name: Registry tests
         run: node --test scripts/registry/*.test.mjs
 
+  native:
+    name: React Native kit (@vamos-ui/native)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: tsc
+        run: pnpm --dir packages/native exec tsc --noEmit && pnpm --dir apps/mobile exec tsc --noEmit
+      - name: vitest
+        run: pnpm --dir packages/native exec vitest run
+      - name: Bundle the demo app for iOS and Android
+        run: pnpm --dir apps/mobile exec expo export --platform ios --platform android
+        env:
+          CI: "1"
+          EXPO_NO_TELEMETRY: "1"
+
   package:
     name: Packages install and run (pnpm release:check)
     runs-on: ubuntu-latest

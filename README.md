@@ -78,6 +78,8 @@ Pick them visually at [ui.vamos.ist/themes](https://ui.vamos.ist/themes) or with
 | Path | What | License |
 |---|---|---|
 | `packages/ui` | The component kit (`@vamos-ui/react`) | MIT |
+| `packages/native` | The kit for React Native and Expo (`@vamos-ui/native`) | MIT |
+| `apps/mobile` | Expo demo app for `packages/native` | MIT |
 | `apps/www` | Docs site, examples and blocks (ui.vamos.ist) | MIT |
 | `apps/admin` | Multi-app panel demo (Site/CMS, CRM, People, Work) | FSL-1.1-ALv2 |
 
