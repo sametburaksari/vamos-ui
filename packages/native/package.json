@@ -1,6 +1,6 @@
 {
   "name": "@vamos-ui/native",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Vamos UI for React Native and Expo: the same themes, tones and component names as @vamos-ui/react, drawn with native views.",
   "license": "MIT",
   "type": "module",

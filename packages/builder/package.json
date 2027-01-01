@@ -1,6 +1,6 @@
 {
   "name": "@vamos-ui/builder",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Self-hosted page builder core for Vamos UI sites: page documents, revisions, media, users and the admin API. Runs inside each site, data behind DataStore adapters.",
   "license": "SEE LICENSE IN LICENSE.md",
   "type": "module",
