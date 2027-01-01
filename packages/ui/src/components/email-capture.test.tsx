@@ -22,8 +22,9 @@ describe("EmailCapture", () => {
     const onSubmit = vi.fn();
     const { user } = renderWithProviders(<EmailCapture onSubmit={onSubmit} />);
     await user.click(screen.getByRole("button", { name: "Subscribe" }));
-    const input = await screen.findByRole("textbox", { name: "Email address" });
-    await waitFor(() => expect(input).toHaveAccessibleDescription("Enter your email address."), { timeout: 10_000 });
+    // The form remounts with each result, so look the input up again on every try.
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Email address" })).toHaveAccessibleDescription("Enter your email address."), { timeout: 10_000 });
+    const input = screen.getByRole("textbox", { name: "Email address" });
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveFocus();
     await user.type(input, "not-an-email");

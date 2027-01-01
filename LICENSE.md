@@ -5,6 +5,7 @@ This repository contains parts under different licenses.
 | Path | What | License |
 |---|---|---|
 | `packages/ui` | Vamos UI component kit (`@vamos-ui/react`), tokens, registry items | [MIT](packages/ui/LICENSE) |
+| `packages/native` | Vamos UI for React Native and Expo (`@vamos-ui/native`) | [MIT](packages/native/LICENSE) |
 | `apps/www` | Documentation site, examples and blocks | [MIT](apps/www/LICENSE) |
 | `packages/builder` | Page builder core (`@vamos-ui/builder`): pages, revisions, media, users/auth, admin API | [FSL-1.1-ALv2](packages/builder/LICENSE.md) — Functional Source License; each release converts to Apache-2.0 two years after it is published |
 | `packages/commerce-admin` | Store admin (`@vamos-ui/commerce-admin`): orders, products, stock, shipping, returns, e-invoices, marketplaces | [FSL-1.1-ALv2](packages/commerce-admin/LICENSE.md) — Functional Source License; each release converts to Apache-2.0 two years after it is published |

@@ -69,8 +69,13 @@ if (problems.length) finish();
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vamos-ui-release-"));
 fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "release-smoke", private: true, type: "module" }));
 log(`\n▸ npm install in ${dir}`);
-run("npm", ["install", "--no-audit", "--no-fund", "--ignore-scripts", "--loglevel=error", ...PACKAGES.map((p) => path.join(OUT, tarballName(p))), "react@19", "react-dom@19"], { cwd: dir });
+run("npm", ["install", "--no-audit", "--no-fund", "--ignore-scripts", "--loglevel=error", ...PACKAGES.filter((p) => !p.reactNative).map((p) => path.join(OUT, tarballName(p))), "react@19", "react-dom@19"], { cwd: dir });
 const nm = path.join(dir, "node_modules");
+for (const pkg of PACKAGES.filter((p) => p.reactNative)) {
+  const to = path.join(nm, pkg.name);
+  fs.mkdirSync(to, { recursive: true });
+  run("tar", ["-xzf", path.join(OUT, tarballName(pkg)), "-C", to, "--strip-components=1"], { capture: true });
+}
 
 // Libraries (packages without a bin): every export points at files that exist; the entry points load in Node.
 for (const pkg of PACKAGES.filter((p) => p.packDir.endsWith("/.npm"))) {
@@ -82,6 +87,10 @@ for (const pkg of PACKAGES.filter((p) => p.packDir.endsWith("/.npm"))) {
     for (const t of typeof value === "string" ? [value] : Object.values(value)) targets.push([key, t]);
   }
   for (const [key, t] of targets) if (!fs.existsSync(path.join(root, t))) fail(`${pkg.name}: export "${key}" points at ${t}, which is not in the package.`);
+  if (pkg.reactNative) {
+    log(`✓ ${pkg.name}: ${targets.length} export files (not loaded: needs React Native)`);
+    continue;
+  }
   // `*/testing` entries import vitest, an optional peer, so they are not loaded here.
   const jsEntries = Object.entries(manifest.exports ?? {}).filter(([k, v]) => !k.includes("*") && typeof v === "object" && !k.endsWith("/testing")).map(([k]) => (k === "." ? pkg.name : `${pkg.name}/${k.slice(2)}`));
   const loader = `const r = await Promise.allSettled(${JSON.stringify(jsEntries)}.map((m) => import(m)));

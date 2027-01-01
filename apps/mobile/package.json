@@ -1,0 +1,27 @@
+{
+  "name": "@vamos-ui/mobile-demo",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "ios": "expo start --ios",
+    "android": "expo start --android",
+    "web": "expo start --web",
+    "export": "expo export --platform ios --platform android --platform web",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vamos-ui/native": "workspace:^",
+    "expo": "~58.1.5",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-web": "^0.22.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "typescript": "^5.9.3"
+  }
+}
