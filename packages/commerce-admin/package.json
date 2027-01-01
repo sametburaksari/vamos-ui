@@ -1,6 +1,6 @@
 {
   "name": "@vamos-ui/commerce-admin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Store admin for Vamos UI sites: orders, products, stock, shipping, returns, e-invoices and marketplaces. Mounts into @vamos-ui/builder.",
   "license": "SEE LICENSE IN LICENSE.md",
   "type": "module",

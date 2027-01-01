@@ -4,6 +4,14 @@ Release notes for the Vamos UI MCP server (local stdio and the hosted server at 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/) and [semantic versioning](https://semver.org/) (0.x: minor versions may change tools).
 
+## 0.3.8 — 2027-01-01
+
+### Patch Changes
+
+- e3f5f2f: The server carries a copy of the Vamos UI registry and answers from it when ui.vamos.ist cannot be reached (offline, company proxy), instead of failing.
+- Updated dependencies [e3f5f2f]
+  - vamos-ui@0.10.1
+
 ## 0.3.7 — 2026-11-18
 
 ### Patch Changes

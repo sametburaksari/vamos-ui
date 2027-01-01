@@ -4,6 +4,35 @@ Release notes for the component kit. Until 0.4.2 this file also covered the CLI 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the kit uses [semantic versioning](https://semver.org/) (0.x: minor versions may change APIs).
 
+## 0.11.0 — 2027-01-01
+
+### Minor Changes
+
+- 1424cd8: `BlockNode.label`: an optional, editor-only block name (max 80 characters). Backward compatible: older docs need no change and renderers ignore it; the block editor's ProseMirror conversion keeps it. In `@vamos-ui/builder`, the new `setLabel` doc op backs the navigator's Rename, which now works for every block (it no longer writes a layout box's accessible-name `label` prop).
+- 1424cd8: New entry `@vamos-ui/react/blocks/registry`: every site, news/commerce and layout block definition (`siteBlocks1`, `siteBlocks2`, `newsBlocks`, `layoutBlocks`, `allSiteBlocks`) and a ready `siteRegistry`, so sites and the page builder can import the definitions (they had no public entry before).
+- 1424cd8: `createCheckout` takes an optional `provider` name stored on paid orders (default `"iyzico"`), so a test double or a white-label setup can label its payments; refunders match on the same name.
+- 1424cd8: Commerce provider shapes for integrations: `PaidOrder.provider` accepts marketplace ids, `ShipmentRequest` carries recipient e-mail, parcel dimensions and a sender id, `CarrierAdapter.getStatus`/`cancel` receive the stored `Shipment`, and `MarketplaceOrder` has `updatedAt` and `tracking`.
+- 1424cd8: Data adapters for `@vamos-ui/react/data`: `d1Store` (Cloudflare D1), `postgresStore` + `fromPgPool` (any Postgres client via a query function), `upstashStore` (Upstash Redis REST, compare-and-set in Lua) and `kvStore` (Workers KV, best-effort, `atomic: false`). New Node-only entry `@vamos-ui/react/data/sqlite` with `sqliteStore` for `node:sqlite` and better-sqlite3. All share one layout (collection, key, JSON value, version, updated_at), byte-order keys and single-statement compare-and-set; tables are created on first use. `memoryStore` now compares `start`/`end` in byte order too (keys outside the Basic Multilingual Plane were misordered), and the conformance suite gained cases for that and for combined ranges.
+- 1424cd8: Layout and widget blocks for page builders: a container (stack, row or grid with columns per container width, gap, alignment, width, minimum height, per-box theme), a columns preset with columns, and widgets — button, image, spacer, video and map (load on click), icon list, icon box, tabs, accordion, counter, progress bars, testimonial and social icons — with inspector labels, Turkish strings and lint rules (empty containers, more than four columns, missing alt text, unsourced figures). An HTML embed block is available only when a site turns it on, and its markup is always sanitized (`sanitizeHtml`). The renderer now validates every nested block on its own, enforces each slot's allowed blocks and limits, passes nesting depth to components and marks nested blocks for selection in edit mode.
+- 1424cd8: Refunds are sent once: `holdRefund` / `releaseRefundHold` claim a refund on the order before the payment provider is called, so a double click or a parallel request gets a conflict (`RefundInProgressError`) instead of paying the buyer twice. Stock goes back once per order, a shipped and partly refunded order can no longer be cancelled, and a payment that arrives after the unpaid order was cancelled reopens it as paid. Unpaid orders are now cancelled after 180 minutes by default (was 60).
+- 1424cd8: `SchemaForm`: a `widgets.image` widget now edits every `f.image()` field, including images nested in groups and lists (gallery items, team members, testimonials); without one, images are still edited as a group. The page editor's media picker uses it, so nested images get the picker like top-level ones.
+- 1424cd8: New `siteLabelsFor(locale)`: every built-in string of the site blocks in one language, picked per block type. `renderDoc` and `BlockRenderer` accept it as `labels`. The page editor's canvas now uses it, so a page edited in Turkish, German, French, Spanish or Arabic shows the same built-in strings as the published page.
+  
+  The admin's setup and sign-in screens open in the browser's language (English or Turkish). The editor's panel tabs show their full names instead of overflowing the panel.
+- 1424cd8: Store core over `DataStore`, in the new `@vamos-ui/react/commerce/server` entry: products with variants, SKUs and SEO fields plus `catalogFromStore` (feeds `priceCart` unchanged); inventory with atomic reservations (compare-and-set, rollback, commit, release, `sweepExpired`), a movements ledger and low-stock list; orders with an enforced status machine, timeline, internal notes, tracking, refunds, filters, public lookup by number + email and `dataOrderStore` (an `OrderStore` for PayTR); returns with a 14-day withdrawal window, restock and exact refund amounts; TR/EN status emails; `InvoiceProvider` and `MarketplaceAdapter` contracts.
+  
+  `createCheckout` and `createPaytrCheckout` take optional `inventory` and `orders`: stock is reserved on start (409 `out-of-stock`), committed and the order stored as paid on payment (idempotent), released on failure. Without them nothing changes.
+  
+  `@vamos-ui/react/commerce`: shipping rate rules (`Catalog.shippingRules`: flat, weight or desi tiers, regions, free-over, cash-on-delivery fee; `priceCart(…, { shipping: { method, region, cod } })`, new issue `shipping-unavailable`), optional `sku`/`weight`/`desi` on catalog items (copied to quote lines), and a carrier registry with tracking links for Turkish carriers plus the `CarrierAdapter` interface and `manualCarrier`.
+  
+  `@vamos-ui/react/payments`: iyzico `refund` (v1), `refundV2` and `cancel` on the client, and PayTR `createPaytrRefund` (`/odeme/iade`).
+
+### Patch Changes
+
+- 1424cd8: `useCart().checkout()` now returns `{ ok: false, error: "out-of-stock", shortages }` when the checkout answers 409 because stock ran out (with `inventory`), instead of reporting a network error.
+- e3f5f2f: Calendar: days of the neighbouring months are readable (4.5:1) instead of faded to 60%.
+- 1424cd8: Core text blocks at the top level of a page (a heading or paragraph between sections) now sit in a content-width container with the prose measure inside, so they start on the same edge as the surrounding sections instead of a centred, offset column.
+
 ## 0.10.0 — 2026-11-18
 
 ### Minor Changes
