@@ -6,6 +6,7 @@ import { renderInline } from "../blocks/rich-text";
 import { blockText, type BlockLabels } from "../blocks/labels";
 import { inlineToText } from "../blocks/schema/rich-doc";
 import { prepareDoc, resolveDoc, type PreparedDoc, type PreparedNode, type PrepareOptions, type Resolvers } from "./prepare";
+import type { BlockLabelsResolver } from "../blocks/site/shared/labels-locale";
 import type { BlockAdapters, BlockComponentProps } from "../blocks/types";
 import type { BlockRegion } from "../blocks/schema/define-block";
 import type { VamosDoc } from "../blocks/schema/types";
@@ -13,8 +14,8 @@ import type { VamosDoc } from "../blocks/schema/types";
 export interface RenderDocOptions extends PrepareOptions {
   /** Framework bindings passed to every block (`{ Image: NextImage, Link: NextLink }`). */
   components?: BlockAdapters;
-  /** Built-in strings (e.g. `blockLabelsTr`). */
-  labels?: Partial<BlockLabels>;
+  /** Built-in strings: one dictionary (`blockLabelsTr`), or one per block type (`siteLabelsFor("tr")`). */
+  labels?: Partial<BlockLabels> | BlockLabelsResolver;
   /** Show placeholders for unknown / invalid blocks. Default: `editMode` or not production. */
   dev?: boolean;
   /** Regions to render, in order. Default all four. */
@@ -57,6 +58,8 @@ export function BlockNotice({
 }
 
 interface Ctx {
+  /** Labels for a block type (`""`: the core strings). */
+  labels: (type: string) => Partial<BlockLabels> | undefined;
   opts: RenderDocOptions;
   dev: boolean;
   t: ReturnType<typeof blockText>;
@@ -72,7 +75,7 @@ function editAttrs(ctx: Ctx, n: PreparedNode) {
 function renderCore(n: PreparedNode, ctx: Ctx, key: string): React.ReactNode {
   const { node } = n;
   const p = (node.props ?? {}) as { level?: number; ordered?: boolean; start?: number; language?: string; cite?: string };
-  const io = { components: ctx.opts.components, labels: ctx.opts.labels, locale: ctx.locale };
+  const io = { components: ctx.opts.components, labels: ctx.labels(""), locale: ctx.locale };
   const attrs = editAttrs(ctx, n);
   const children = (slot = "items") => (n.slots[slot] ?? []).map((c, i) => renderCore(c, ctx, `${key}-${i}`));
   switch (node.type) {
@@ -157,7 +160,7 @@ function renderNode(n: PreparedNode, ctx: Ctx, key: string): React.ReactNode {
       headingLevel={n.headingLevel}
       theme={node.theme}
       anchor={node.anchor}
-      labels={ctx.opts.labels}
+      labels={ctx.labels(node.type)}
       locale={ctx.locale}
       components={ctx.opts.components}
       editMode={ctx.opts.editMode}
@@ -232,10 +235,13 @@ function renderList(list: readonly PreparedNode[], ctx: Ctx, keyPrefix: string, 
 
 /** Renders an already prepared (and resolved) doc. */
 export function renderPrepared(prepared: PreparedDoc, opts: RenderDocOptions): React.ReactNode {
+  const given = opts.labels;
+  const labels = (type: string) => (typeof given === "function" ? (given(type) as Partial<BlockLabels> | undefined) : given);
   const ctx: Ctx = {
     opts,
+    labels,
     dev: opts.dev ?? (!!opts.editMode || !isProd()),
-    t: blockText(opts.labels, prepared.locale),
+    t: blockText(labels(""), prepared.locale),
     jsonLd: [],
     locale: prepared.locale,
   };

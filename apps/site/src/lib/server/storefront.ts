@@ -18,6 +18,8 @@ export interface StorefrontProduct {
   id: string;
   slug: string;
   name: string;
+  categories: string[];
+  createdAt: string;
   description?: string;
   price: number;
   compareAtPrice?: number;
@@ -50,6 +52,8 @@ async function load() {
       id: p.id,
       slug: p.slug,
       name: p.name,
+      categories: p.categories,
+      createdAt: p.createdAt,
       ...(p.description ? { description: p.description } : {}),
       price: p.price,
       ...(p.compareAtPrice ? { compareAtPrice: p.compareAtPrice } : {}),

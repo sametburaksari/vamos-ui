@@ -13,7 +13,7 @@ import type { AdminScreenProps, AdminUiExtension } from "./extension";
 import { CrashScreen, ForbiddenScreen, NotFoundScreen, ScreenBoundary } from "./feedback";
 import { AdminLayout } from "./layout";
 import { clientMediaAdapter } from "./media-adapter";
-import { shellMessagesFor } from "./messages";
+import { ADMIN_LOCALES, shellMessagesFor } from "./messages";
 import { adminHref, createLocationStore, normalizeBase, pickText, PUBLIC_ROUTES, relativePath, resolveRoute, type CoreRouteName, type ResolvedRoute } from "./router";
 import { ForgotScreen, InviteScreen, LoginScreen, ResetScreen, SetupScreen } from "./screens/auth";
 import { CORE_SCREENS } from "./screens";
@@ -29,7 +29,7 @@ export interface AdminAppProps {
   components?: Record<string, React.ComponentType<any>>;
   /** Screens added by other packages (`commerceAdminUi()`). */
   extensions?: AdminUiExtension[];
-  /** UI language. Default: the signed-in user's language, else `en`. */
+  /** UI language. Default: the signed-in user's language, else the browser's, else `en`. */
   locale?: string;
   /** A ready client (tests, a separate admin host). Default: `createAdminClient(apiBase)`. */
   client?: AdminClient;
@@ -42,6 +42,18 @@ export interface AdminAppProps {
 }
 
 type SessionState = { status: "loading" } | { status: "error"; error: unknown } | { status: "ready"; session: SessionInfo };
+
+const noSubscription = () => () => {};
+
+/** Before anyone is signed in (setup, login): the visitor's browser language, if the admin speaks it. */
+function adminLocaleOfBrowser(): string {
+  for (const tag of navigator.languages?.length ? navigator.languages : [navigator.language]) {
+    const code = tag?.split("-")[0]?.toLowerCase();
+    const known = ADMIN_LOCALES.find((l) => l.code === code);
+    if (known) return known.code;
+  }
+  return "en";
+}
 
 export function AdminApp({ basePath: baseProp = "/admin", apiBase = "/admin/api", registry, components, extensions = [], locale: localeProp, client: clientProp, initialPath, siteUrl, onError }: AdminAppProps) {
   const basePath = normalizeBase(baseProp);
@@ -66,7 +78,8 @@ export function AdminApp({ basePath: baseProp = "/admin", apiBase = "/admin/api"
   React.useEffect(boot, [boot]);
 
   const session = state.status === "ready" ? state.session : null;
-  const locale = localeOverride ?? localeProp ?? session?.user?.locale ?? "en";
+  const browserLocale = React.useSyncExternalStore(noSubscription, adminLocaleOfBrowser, () => "en");
+  const locale = localeOverride ?? localeProp ?? session?.user?.locale ?? browserLocale;
   const m = shellMessagesFor(locale);
   const kitMessages = locale.split("-")[0] === "tr" ? kitTr : undefined;
 

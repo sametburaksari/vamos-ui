@@ -11,6 +11,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
+import { siteLabelsFor } from "@vamos-ui/react/blocks";
 import { renderDoc } from "@vamos-ui/react/render";
 import { defineBlock, z } from "@vamos-ui/react/blocks/schema";
 import type { AnyBlockDefinition, BlockRegistry, VamosDoc } from "@vamos-ui/react/blocks/schema";
@@ -58,7 +59,7 @@ function GlobalSectionView({ sectionId, id }: { sectionId: string; id: string })
       {item === null ? (
         <p className="vbe-global-missing">{t("globalSectionMissing")}</p>
       ) : item ? (
-        <div className="vbe-global-body">{renderDoc({ version: 1, blocks: item.blocks }, { registry, locale: contentLocale, components, jsonLd: false, dev: true })}</div>
+        <div className="vbe-global-body">{renderDoc({ version: 1, blocks: item.blocks }, { registry, locale: contentLocale, labels: siteLabelsFor(contentLocale), components, jsonLd: false, dev: true })}</div>
       ) : (
         <div className="vbe-global-loading" />
       )}
@@ -323,7 +324,7 @@ function CanvasContent({ root }: { root: HTMLElement }) {
   const reg = canvasRegistry(registry);
   // Two passes so the "Add section" zone sits at the end of the body, above the footer.
   const [renderedTop, renderedBottom] = React.useMemo(() => {
-    const opts = { registry: reg, locale: contentLocale, editMode: true, components, jsonLd: false, dev: true } as const;
+    const opts = { registry: reg, locale: contentLocale, labels: siteLabelsFor(contentLocale), editMode: true, components, jsonLd: false, dev: true } as const;
     const d = canvasDoc(doc);
     return [renderDoc(d, { ...opts, regions: ["header", "body"] }), renderDoc(d, { ...opts, regions: ["footer", "overlay"] })];
   }, [doc, reg, contentLocale, components]);
@@ -331,7 +332,7 @@ function CanvasContent({ root }: { root: HTMLElement }) {
     if (doc.layout?.[region] || !site?.regions?.[region]?.length) return null;
     return (
       <div className="vbe-site-region" data-region={region} inert>
-        {renderDoc({ version: 1, blocks: [], layout: { [region]: site.regions[region] } }, { registry: reg, locale: contentLocale, components, jsonLd: false, regions: [region] })}
+        {renderDoc({ version: 1, blocks: [], layout: { [region]: site.regions[region] } }, { registry: reg, locale: contentLocale, labels: siteLabelsFor(contentLocale), components, jsonLd: false, regions: [region] })}
       </div>
     );
   };

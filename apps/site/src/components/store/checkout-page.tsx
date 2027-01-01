@@ -94,54 +94,56 @@ export function CheckoutPage({ locale, paymentsOn }: { locale: string; paymentsO
   );
 
   return (
-    <Container className="@container grid gap-10 pb-16 @3xl:grid-cols-[1fr_20rem]">
-      <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-5" aria-describedby={failure ? "checkout-failure" : undefined}>
-        {back && "failed" in back ? <Alert tone="danger" title={t.failedTitle}>{t.failedText}</Alert> : null}
-        {!paymentsOn ? <Alert tone="warning">{t.unavailable}</Alert> : null}
-        <h2 className="text-h3 font-semibold">{t.contact}</h2>
-        <div className="grid gap-4 @lg:grid-cols-2">
-          {field("name", t.firstName, { autoComplete: "given-name" })}
-          {field("surname", t.lastName, { autoComplete: "family-name" })}
-          {field("email", t.email, { type: "email", autoComplete: "email" })}
-          {field("phone", t.phone, { type: "tel", autoComplete: "tel" })}
-        </div>
-        {field("address", t.address, { autoComplete: "street-address" })}
-        <div className="grid gap-4 @lg:grid-cols-3">
-          {field("district", t.district, { autoComplete: "address-level3" })}
-          {field("city", t.city, { autoComplete: "address-level2" })}
-          {field("zipCode", t.zip, { autoComplete: "postal-code", inputMode: "numeric" })}
-        </div>
-        <Field label={t.note} optional>
-          <Textarea name="note" rows={2} maxLength={500} />
-        </Field>
-        <Field label={t.terms} orientation="horizontal" error={errors.terms}>
-          <Checkbox name="terms" value="yes" />
-        </Field>
-        {failure ? (
-          <Alert id="checkout-failure" tone="danger" live="assertive">
-            {failure}
-          </Alert>
-        ) : null}
-        <div className="flex flex-col gap-2">
-          <Button type="submit" variant="primary" size="lg" disabled={busy || !paymentsOn}>
-            {busy ? t.paying : t.pay}
-          </Button>
-          <p className="text-small text-fg-muted">{t.payNote}</p>
-        </div>
-      </form>
-      <aside className="h-fit rounded-ui border border-line bg-surface p-5" aria-label={t.summary}>
-        <h2 className="mb-4 font-semibold">{t.summary}</h2>
-        <ul className="mb-4 flex flex-col gap-2 text-small">
-          {cart.quote.lines.map((l) => (
-            <li key={`${l.productId}:${l.variantId ?? ""}`} className="flex justify-between gap-3">
-              <span>
-                {l.qty} × {l.name}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <Totals quote={cart.quote} locale={locale} />
-      </aside>
+    <Container className="@container pb-16">
+      <div className="grid gap-10 @3xl:grid-cols-[1fr_20rem]">
+        <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-5" aria-describedby={failure ? "checkout-failure" : undefined}>
+          {back && "failed" in back ? <Alert tone="danger" title={t.failedTitle}>{t.failedText}</Alert> : null}
+          {!paymentsOn ? <Alert tone="warning">{t.unavailable}</Alert> : null}
+          <h2 className="text-h3 font-semibold">{t.contact}</h2>
+          <div className="grid gap-4 @lg:grid-cols-2">
+            {field("name", t.firstName, { autoComplete: "given-name" })}
+            {field("surname", t.lastName, { autoComplete: "family-name" })}
+            {field("email", t.email, { type: "email", autoComplete: "email" })}
+            {field("phone", t.phone, { type: "tel", autoComplete: "tel" })}
+          </div>
+          {field("address", t.address, { autoComplete: "street-address" })}
+          <div className="grid gap-4 @lg:grid-cols-3">
+            {field("district", t.district, { autoComplete: "address-level3" })}
+            {field("city", t.city, { autoComplete: "address-level2" })}
+            {field("zipCode", t.zip, { autoComplete: "postal-code", inputMode: "numeric" })}
+          </div>
+          <Field label={t.note} optional>
+            <Textarea name="note" rows={2} maxLength={500} />
+          </Field>
+          <Field label={t.terms} orientation="horizontal" error={errors.terms}>
+            <Checkbox name="terms" value="yes" />
+          </Field>
+          {failure ? (
+            <Alert id="checkout-failure" tone="danger" live="assertive">
+              {failure}
+            </Alert>
+          ) : null}
+          <div className="flex flex-col gap-2">
+            <Button type="submit" variant="primary" size="lg" disabled={busy || !paymentsOn}>
+              {busy ? t.paying : t.pay}
+            </Button>
+            <p className="text-small text-fg-muted">{t.payNote}</p>
+          </div>
+        </form>
+        <aside className="h-fit rounded-ui border border-line bg-surface p-5" aria-label={t.summary}>
+          <h2 className="mb-4 font-semibold">{t.summary}</h2>
+          <ul className="mb-4 flex flex-col gap-2 text-small">
+            {cart.quote.lines.map((l) => (
+              <li key={`${l.productId}:${l.variantId ?? ""}`} className="flex justify-between gap-3">
+                <span>
+                  {l.qty} × {l.name}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Totals quote={cart.quote} locale={locale} />
+        </aside>
+      </div>
     </Container>
   );
 }

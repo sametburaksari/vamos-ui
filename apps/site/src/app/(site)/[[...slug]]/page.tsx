@@ -2,13 +2,14 @@
 // → the block renderer with the site header/footer.
 import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { siteLabelsFor } from "@vamos-ui/react/blocks";
 import { BlockRenderer } from "@vamos-ui/react/render";
 import { siteRegistry } from "@vamos-ui/react/blocks/registry";
 import { resolvePage, type ResolveResult } from "@vamos-ui/builder/server";
 import { store } from "@/lib/server/data";
 import { env } from "@/lib/server/env";
 import { getSettings, isEditor, splitLocale, text } from "@/lib/server/site";
-import { labelsFor } from "@/components/site-frame";
+import { resolvers } from "@/lib/server/resolvers";
 import { Maintenance } from "@/components/maintenance";
 
 export const runtime = "nodejs";
@@ -61,7 +62,7 @@ export default async function SitePage(props: Props) {
           {r.locale.startsWith("tr") ? "Taslak önizleme — ziyaretçiler bu sürümü görmez." : "Draft preview — visitors do not see this version."}
         </div>
       ) : null}
-      <BlockRenderer doc={r.doc} registry={siteRegistry} locale={r.locale} fallbackLocales={r.settings ? [r.settings.defaultLocale] : []} mainId="main" {...labelsFor(r.locale)} />
+      <BlockRenderer doc={r.doc} registry={siteRegistry} resolvers={resolvers} locale={r.locale} fallbackLocales={r.settings ? [r.settings.defaultLocale] : []} mainId="main" labels={siteLabelsFor(r.locale)} />
     </>
   );
 }

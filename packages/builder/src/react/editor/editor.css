@@ -236,11 +236,21 @@
 .vbe-left-tablist,
 .vbe-inspector-tablist {
   flex: none;
-  margin: 0.5rem 0.625rem 0;
+  gap: 0.25rem;
+  padding: 0.5rem 0.625rem 0;
 }
 .vbe-left-tablist [role="tab"] {
   min-width: 0;
   font-size: 12px;
+}
+@media (min-width: 1181px) {
+  /* Four full labels fit the panel only without their icons. */
+  .vbe-left-tablist [role="tab"] > :is(svg, [aria-hidden="true"]) {
+    display: none;
+  }
+  .vbe-left-tablist [role="tab"] {
+    flex: 1 1 auto;
+  }
 }
 @media (max-width: 1180px) {
   /* Icon-only tabs: keep the label for assistive tech, hide it visually (the icon sits in an aria-hidden span). */

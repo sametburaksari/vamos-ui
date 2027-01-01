@@ -367,6 +367,18 @@ describe("settings", () => {
 });
 
 describe("locale", () => {
+  it("uses the browser's language until someone signs in", async () => {
+    const client = backend().browser();
+    const languages = vi.spyOn(navigator, "languages", "get").mockReturnValue(["de-DE", "tr-TR", "en"]);
+    try {
+      at("/admin");
+      mount(client);
+      await screen.findByRole("heading", { name: "Sitenizi kurun" });
+    } finally {
+      languages.mockRestore();
+    }
+  });
+
   it("renders Turkish strings", async () => {
     const site = await ownerSite();
     at("/admin/pages");
