@@ -9,6 +9,7 @@
   },
   "files": [
     "dist",
+    "snapshot",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
@@ -17,7 +18,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && node ../cli/scripts/snapshot-registry.mjs --out snapshot/registry.json.br",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

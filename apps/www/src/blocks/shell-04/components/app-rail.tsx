@@ -40,7 +40,7 @@ export function AppRail() {
         })}
       </ul>
       <div className="flex-1" />
-      <IconButton label="Help & shortcuts" variant="ghost" size="md" tooltipSide="right" className="text-nav-fg/70 hover:bg-nav-hover hover:text-nav-fg-strong">
+      <IconButton label="Help & shortcuts" variant="ghost" size="md" tooltipSide="right" className="text-nav-fg/75 hover:bg-nav-hover hover:text-nav-fg-strong">
         <LifeBuoy />
       </IconButton>
     </nav>

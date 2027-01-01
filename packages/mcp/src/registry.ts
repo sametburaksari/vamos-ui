@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+// Bundled into dist by tsup: the published server has no runtime dependency on the CLI.
+import { bundledSnapshotPath, describeSnapshot, loadSnapshot, snapshotText, type Snapshot } from "../../cli/src/core/snapshot";
 import type { Axis, RegistryIndex, RegistryIndexItem, RegistryItem, Token } from "./types.js";
 
 export const DEFAULT_REGISTRY = "https://ui.vamos.ist/r";
@@ -66,6 +68,10 @@ export interface RegistryOptions {
   ttlMs?: number;
   /** Injectable fetch (tests). */
   fetch?: typeof fetch;
+  /** Registry copy used when the default registry cannot be reached. Default: the bundled one; null turns it off. */
+  snapshot?: string | null;
+  /** Receives the "using the bundled registry" line (default: stderr). */
+  notice?: (message: string) => void;
 }
 
 type Source = { kind: "remote"; base: string } | { kind: "local"; dir: string };
@@ -97,13 +103,20 @@ export class Registry {
   private readonly timeoutMs: number;
   private readonly ttlMs: number;
   private readonly fetchImpl: typeof fetch;
+  private readonly snapshotFile: string | null | undefined;
+  private readonly notice: (message: string) => void;
+  /** After a failed request the bundled copy answers until this time, so each file does not wait again. */
+  private offlineUntil = 0;
   private readonly cache = new Map<string, CacheEntry<unknown>>();
 
   constructor(options: RegistryOptions = {}) {
     this.source = resolveSource(options.source);
-    this.timeoutMs = options.timeoutMs ?? 15_000;
+    // The bundled copy takes over after 5 s, as in the CLI; other registries have no copy to fall back to.
+    this.timeoutMs = options.timeoutMs ?? (this.isDefault ? 5_000 : 15_000);
     this.ttlMs = options.ttlMs ?? 10 * 60_000;
     this.fetchImpl = options.fetch ?? globalThis.fetch;
+    this.snapshotFile = options.snapshot;
+    this.notice = options.notice ?? ((message) => void process.stderr.write(`vamos-ui-mcp: ${message}\n`));
   }
 
   /** Human-readable location, also what `--registry` should receive. */
@@ -219,7 +232,36 @@ export class Registry {
     return value;
   }
 
+  /** The bundled copy of the default registry, or undefined when there is none. */
+  private async bundled(): Promise<Snapshot | undefined> {
+    if (!this.isDefault) return undefined;
+    const file = this.snapshotFile === undefined ? bundledSnapshotPath() : this.snapshotFile;
+    return file ? loadSnapshot(file).catch(() => undefined) : undefined;
+  }
+
+  /** Reads `file` from the registry, or from the bundled copy when the public registry cannot be reached. */
   private async load<T>(file: string): Promise<T> {
+    if (Date.now() >= this.offlineUntil) {
+      try {
+        return await this.loadSource<T>(file);
+      } catch (error) {
+        // "invalid": a captive portal or proxy page instead of the registry's JSON.
+        if (!(error instanceof RegistryError) || error.code === "not_found") throw error;
+        const copy = await this.bundled();
+        if (!copy) throw error;
+        if (Date.now() >= this.offlineUntil) {
+          this.offlineUntil = Date.now() + this.ttlMs;
+          this.notice(`${error.message} Using the bundled registry (${describeSnapshot(copy.meta)}).`);
+        }
+      }
+    }
+    const copy = await this.bundled();
+    const text = copy && snapshotText(copy, file);
+    if (text === undefined) throw new RegistryError(`${file} is not in the bundled registry.`, "not_found");
+    return JSON.parse(text) as T;
+  }
+
+  private async loadSource<T>(file: string): Promise<T> {
     let text: string;
     if (this.source.kind === "local") {
       const full = path.join(this.source.dir, file);

@@ -85,9 +85,12 @@ function matches(route: Route, url: string[]): boolean {
   return seg.length === url.length;
 }
 
-/** Internal hrefs in a source: `href="/x"`, `href={"/x"}`, `href: "/x"` (path only, no query or hash). */
-export function internalHrefs(code: string): { path: string; offset: number }[] {
-  const out: { path: string; offset: number }[] = [];
+/**
+ * Internal hrefs in a source: `href="/x"`, `href={"/x"}`, `href: "/x"` and, per language,
+ * `href: t({ en: "/x", tr: "/y" })` (path only, no query or hash).
+ */
+export function internalHrefs(code: string): { path: string; offset: number; lang?: string }[] {
+  const out: { path: string; offset: number; lang?: string }[] = [];
   let strings;
   try {
     strings = lex(code).strings;
@@ -97,12 +100,23 @@ export function internalHrefs(code: string): { path: string; offset: number }[] 
   for (const s of strings) {
     const v = s.value;
     if (!v.startsWith("/") || v.startsWith("//") || v.includes("${") || /\s/.test(v)) continue;
-    const before = code.slice(Math.max(0, s.start - 24), s.start);
-    if (!/\bhref\s*[:=]\s*\{?\s*$/.test(before)) continue;
+    const before = code.slice(Math.max(0, s.start - 160), s.start);
+    const localized = /\bhref\s*[:=]\s*\{?\s*t\(\{\s*(?:[a-z]{2}\s*:\s*["'][^"']*["']\s*,\s*)*([a-z]{2})\s*:\s*$/.exec(before);
+    if (!localized && !/\bhref\s*[:=]\s*\{?\s*$/.test(before)) continue;
     const path = v.replace(/[?#].*$/, "");
-    if (path) out.push({ path, offset: s.start + 1 });
+    if (path) out.push({ path, offset: s.start + 1, ...(localized ? { lang: localized[1]! } : {}) });
   }
   return out;
+}
+
+/** Whether a site in `siteLang` shows this link: blocks carry English and Turkish, and English is the fallback. */
+export function hrefShownIn(href: { lang?: string }, siteLang: string): boolean {
+  return !href.lang || href.lang === (/^tr(?:-|_|$)/i.test(siteLang) ? "tr" : "en");
+}
+
+/** `lang` of the `<html>` tag in the root layout ("" when it is not a literal). */
+export function htmlLang(code: string): string {
+  return /<html\b[^>]*\blang="([^"]+)"/.exec(code)?.[1] ?? "";
 }
 
 function lineCol(code: string, offset: number): { line: number; column: number } {
@@ -174,8 +188,10 @@ export function verifyProject(input: ProjectCheckInput): ProjectIssue[] {
   // --- links to routes with no page -----------------------------------------------
   if (hasRouter) {
     const reported = new Set<string>();
+    const siteLang = htmlLang(input.sources.find((s) => /(?:^|\/)app\/layout\.(?:tsx|jsx|ts|js)$/.test(s.path))?.content ?? "");
     for (const src of input.sources) {
       for (const h of internalHrefs(src.content)) {
+        if (!hrefShownIn(h, siteLang)) continue;
         const clean = h.path.replace(/\/+$/, "") || "/";
         if (/\.[a-z0-9]{2,5}$/i.test(clean) && paths.has(`public${clean}`)) continue;
         const url = clean === "/" ? [] : clean.slice(1).split("/");

@@ -90,7 +90,7 @@ export function InventoryDashboard() {
           <ToggleGroupItem value="all">{c("All warehouses", "Tüm depolar")}</ToggleGroupItem>
           {warehouses.map((w) => (
             <ToggleGroupItem key={w.id} value={w.id}>
-              <span className="font-mono text-fg-subtle">{w.code}</span> {w.name}
+              <span className="font-mono text-fg-muted">{w.code}</span> {w.name}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>

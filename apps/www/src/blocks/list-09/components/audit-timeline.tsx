@@ -118,8 +118,8 @@ export function AuditTimeline({ entries, selectedId, onSelect }: AuditTimelinePr
             className="sticky top-14 z-10 -mx-1 mb-2 flex items-baseline gap-2 bg-[color-mix(in_oklch,var(--scene)_86%,transparent)] px-1 py-1.5 backdrop-blur-sm"
           >
             <span className="font-display text-lg leading-none text-fg">{dayHeading(g.date, f, c)}</span>
-            {g.date === TODAY || g.date === day(-1) ? <span className="text-xs text-fg-subtle">{f.date(g.date, { day: "numeric", month: "short" })}</span> : null}
-            <span className="ms-auto font-mono text-[11px] text-fg-subtle tabular">
+            {g.date === TODAY || g.date === day(-1) ? <span className="text-xs text-fg-muted">{f.date(g.date, { day: "numeric", month: "short" })}</span> : null}
+            <span className="ms-auto font-mono text-[11px] text-fg-muted tabular">
               {g.items.length} {g.items.length === 1 ? c("event", "olay") : c("events", "olay")}
             </span>
           </h2>

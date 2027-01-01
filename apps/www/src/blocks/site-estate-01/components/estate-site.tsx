@@ -72,7 +72,7 @@ export function EstateSite({ locale }: { locale: SiteLocale }) {
             title={t({ en: "A valuation in *48 hours*", tr: "*48 saatte* değerleme" })}
             lead={t({ en: "Tell us the address and when we can visit. An agent who works that street replies within one working day.", tr: "Adresi ve ne zaman gelebileceğimizi yazın. O sokakta çalışan bir danışman bir iş günü içinde döner." })}
             submitLabel={t({ en: "Request a valuation", tr: "Değerleme iste" })}
-            privacyLink={{ href: "/kvkk", label: t({ en: "KVKK notice", tr: "KVKK aydınlatma metni" }) }}
+            privacyLink={{ href: t({ en: "/privacy", tr: "/kvkk" }), label: t({ en: "privacy notice", tr: "KVKK aydınlatma metni" }) }}
             info={{ phone: PHONE, email: EMAIL, address: "Rıhtım Caddesi 21, Kat 3, 34710 Kadıköy / İstanbul" }}
             showInfo
           />
@@ -99,7 +99,7 @@ export function EstateSite({ locale }: { locale: SiteLocale }) {
         contact={{ phone: PHONE, email: EMAIL, address: "Rıhtım Caddesi 21, Kat 3, 34710 Kadıköy / İstanbul" }}
         social={[{ network: "instagram", href: "https://instagram.com/harbourline.example" }, { network: "linkedin", href: "https://linkedin.com/company/harbourline-example" }]}
         company={{ legalName: "Harbourline Gayrimenkul Danışmanlık Ltd. Şti.", registry: [{ label: t({ en: "Estate agent licence", tr: "Yetki belgesi no" }), value: "3400000" }] }}
-        legalLinks={[{ href: "/privacy", label: t({ en: "Privacy", tr: "Gizlilik" }) }, { href: "/kvkk", label: t({ en: "KVKK notice", tr: "KVKK aydınlatma metni" }) }]}
+        legalLinks={[{ href: "/privacy", label: t({ en: "Privacy", tr: "Gizlilik" }) }, { href: t({ en: "/cookies", tr: "/kvkk" }), label: t({ en: "Cookies", tr: "KVKK aydınlatma metni" }) }]}
         year={2026}
       />
     </>

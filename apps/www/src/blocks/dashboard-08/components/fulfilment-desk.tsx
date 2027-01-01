@@ -90,14 +90,14 @@ export function FulfilmentDesk({ orders, onAdvance }: FulfilmentDeskProps) {
             >
               {on ? <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-accent" /> : null}
               <span className="flex w-full items-center gap-2 text-[13px] text-fg-muted">
-                <span className="font-mono text-[11px] text-fg-subtle tabular">0{i + 1}</span>
+                <span className="font-mono text-[11px] text-fg-muted tabular">0{i + 1}</span>
                 <span className="truncate">{t(l.label)}</span>
                 {i < lanes.length - 1 ? <ArrowRight className="ms-auto size-3.5 shrink-0 text-fg-subtle max-md:hidden" aria-hidden /> : null}
               </span>
               <span className="font-display text-display-m leading-none text-fg">
                 <LiveCount value={counts[l.key]} />
               </span>
-              <span className="truncate text-xs text-fg-subtle">{t(l.hint)}</span>
+              <span className="truncate text-xs text-fg-muted">{t(l.hint)}</span>
             </button>
           );
         })}

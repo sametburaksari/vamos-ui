@@ -133,7 +133,7 @@ export function StoreSite({ locale }: { locale: SiteLocale }) {
         legalLinks={[
           { href: "/terms", label: t({ en: "Terms of sale", tr: "Satış sözleşmesi" }) },
           { href: "/privacy", label: t({ en: "Privacy", tr: "Gizlilik" }) },
-          { href: "/kvkk", label: t({ en: "KVKK notice", tr: "KVKK aydınlatma metni" }) },
+          { href: t({ en: "/cookies", tr: "/kvkk" }), label: t({ en: "Cookies", tr: "KVKK aydınlatma metni" }) },
           { href: "/withdrawal", label: t({ en: "Right of withdrawal", tr: "Cayma hakkı" }) },
         ]}
         year={2026}

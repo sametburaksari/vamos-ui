@@ -124,6 +124,10 @@ export function buildRegistry(options) {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "packages/ui/package.json"), "utf8"));
   /** @type {Record<string, string>} */
   const npmRanges = { ...(pkg.dependencies ?? {}) };
+  // Packages with no type declarations of their own: the copied source needs their @types too,
+  // or `tsc` and `next build` fail in the user's project.
+  /** @type {Record<string, string>} */
+  const typeRanges = Object.fromEntries(Object.entries(pkg.devDependencies ?? {}).filter(([n]) => n.startsWith("@types/") && npmRanges[n.slice("@types/".length)]));
   const peers = new Set(Object.keys(pkg.peerDependencies ?? {}));
   const selfName = /** @type {string} */ (pkg.name);
   /** subpath ("" = root) → kit-relative entry file */
@@ -511,6 +515,8 @@ export function buildRegistry(options) {
         warn(`${who}: imports "${spec}", which is not a dependency of ${selfName}; listed without a version`);
         out.add(name);
       } else out.add(`${name}@${range}`);
+      const types = typeRanges[`@types/${name}`];
+      if (types) out.add(`@types/${name}@${types}`);
     }
     return [...out].sort();
   };

@@ -106,6 +106,11 @@ export default function NextInstallPage() {
         <Step title="Import the styles">
           <Code lang="css" title="app/globals.css" code={cssImports} />
           <P>Keep the order: Tailwind first, then the kit tokens. Your own CSS goes after both.</P>
+          <Callout title="Remove the starter styles">
+            <C>create-next-app</C> also writes <C>:root</C>, <C>@theme inline</C> and <C>body</C> rules into{" "}
+            <C>globals.css</C>. Delete them: its <C>body</C> rule sets the font to Arial and the text colour for the
+            system&apos;s dark mode, and both win over the kit.
+          </Callout>
           <TailwindNote />
         </Step>
         <Step title="Load the fonts">

@@ -2,7 +2,7 @@
 
 MCP server that gives AI coding agents the Vamos UI kit: components, blocks (whole screens), theme axes, tokens, the design rules, a code verifier, the exact install commands, and the project's brand profile (`vamos.brand.json`). Docs: https://ui.vamos.ist
 
-It runs over stdio and reads the public registry at `https://ui.vamos.ist/r` (cached in memory). Nothing is written to your project unless you call `apply_design_system` with `write: true`, and then only inside `projectDir`. The agent installs code with `npx vamos-ui add …` and applies a brand with `npx vamos-ui brand apply`.
+It runs over stdio and reads the public registry at `https://ui.vamos.ist/r` (cached in memory). When that address cannot be reached (an offline machine, a company proxy), it answers from the copy bundled with the package and says so on stderr. Nothing is written to your project unless you call `apply_design_system` with `write: true`, and then only inside `projectDir`. The agent installs code with `npx vamos-ui add …` and applies a brand with `npx vamos-ui brand apply`.
 
 ## Setup
 

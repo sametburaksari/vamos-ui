@@ -1,6 +1,8 @@
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { encodeSnapshot } from "../../cli/src/core/snapshot";
 import { BUILTIN_AXES, DEFAULT_REGISTRY, Registry, RegistryError, parseAxes, parseTokens, resolveSource } from "../src/registry.js";
 import { FIXTURE_DIR, fixtureRegistry } from "./helpers.js";
 
@@ -68,6 +70,28 @@ describe("Registry (remote)", () => {
     await registry.item("dialog");
     await registry.item("dialog");
     expect(fetch.mock.calls.map((c) => String(c[0]))).toEqual(["https://registry.test/r/index.json", "https://registry.test/r/dialog.json"]);
+  });
+
+  it("answers from the bundled copy when the public registry cannot be reached, without waiting per file", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "vamos-mcp-"));
+    const snapshot = path.join(dir, "registry.json.br");
+    const files: Record<string, string> = {};
+    for (const f of ["index.json", "dialog.json"]) files[f] = await readFile(path.join(FIXTURE_DIR, f), "utf8");
+    await writeFile(snapshot, encodeSnapshot(files, { source: "test", quality: 1 }));
+    const fetch = vi.fn(async () => {
+      throw new Error("ECONNREFUSED");
+    });
+    const notice = vi.fn();
+    const registry = new Registry({ source: DEFAULT_REGISTRY, fetch: fetch as unknown as typeof globalThis.fetch, snapshot, notice });
+    expect((await registry.item("dialog")).name).toBe("dialog");
+    await expect(registry.tokens()).resolves.toEqual([]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(notice).toHaveBeenCalledTimes(1);
+    expect(notice.mock.calls[0]![0]).toContain("bundled registry");
+
+    const bare = new Registry({ source: DEFAULT_REGISTRY, fetch: fetch as unknown as typeof globalThis.fetch, snapshot: null });
+    await expect(bare.items()).rejects.toMatchObject({ code: "unreachable" });
+    await rm(dir, { recursive: true, force: true });
   });
 
   it("reports unreachable registries", async () => {

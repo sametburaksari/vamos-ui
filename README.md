@@ -25,10 +25,18 @@ Most admin panels look the same, and most component kits stop at buttons and dia
 - **Seven theme axes.** Mode, material (solid or Liquid Glass), accent, density, font, corners and scene are attributes on `<html>` or any section. Components never use `dark:`.
 - **Grouped by what a component is.** A calendar is the same calendar in a CRM, an HR tool or a CMS. Domain screens ship as blocks.
 - **Install or own.** One npm package, or copy single components with the `vamos-ui` CLI and keep receiving fixes.
-- **English first, locales built in.** Built-in strings come from a locale dictionary; numbers, money and dates go through `Intl`. Turkish is the first extra locale.
+- **English first, locales built in.** Built-in strings come from a locale dictionary; numbers, money and dates go through `Intl`. English, Turkish, German, French, Spanish and Arabic dictionaries are included.
 - **Accessible.** WAI-ARIA patterns, keyboard support, reduced motion, RTL via logical properties.
 
 ## Quick start
+
+A new app (Next.js, or `--template vite`) with the kit as source you own:
+
+```bash
+npx vamos-ui create my-app
+```
+
+Or the npm package in an existing React 19 + Tailwind CSS v4 app:
 
 ```bash
 pnpm add @vamos-ui/react
@@ -61,12 +69,12 @@ Seven independent axes, each an attribute on `<html>` or on any subtree (a secti
 | Mode | `class` | light (none) · `dark` |
 | Material | `data-material` | `solid` · `glass` |
 | Accent | `data-accent` | `lime` · `ocean` · `ember` · `rose` · `graphite` (or your own) |
-| Density | `data-density` | `comfortable` · `compact` |
-| Font | `data-font` | `editorial` · `grotesk` · `corporate` · `system` |
-| Corners | `data-radius` | default (no attribute) · `sharp` · `round` |
+| Density | `data-density` | `comfortable` · `compact` · `spacious` |
+| Font | `data-font` | `editorial` · `grotesk` · `corporate` · `system` and [20 more pairings](https://ui.vamos.ist/docs/fonts) |
+| Corners | `data-radius` | default (no attribute) · `none` · `sharp` · `round` · `pill` |
 | Scene | `data-scene` | neutral (no attribute) · `paper` · `warm` · `ink` |
 
-**Corners** scale `--radius`: default 14px (compact 10px), sharp 6px (4px), round 20px (14px). It works with every accent, material and density.
+**Corners** scale `--radius`: default 14px (compact 10px), sharp 6px (4px), round 20px (14px), none 0; pill keeps cards at the default and makes controls pills. It works with every accent, material and density.
 
 - Follows the setting: everything on `rounded-ui` / `rounded-ui-sm` / `rounded-ui-lg` or `var(--radius)` — buttons, inputs, selects, checkboxes, cards, dialogs, sheets, popovers, menus, tooltips, toasts, tabs, tables, square badges, calendars, chart tooltips and site blocks.
 - Stays round on purpose: `rounded-full` shapes — pill badges and buttons, avatars, switches, radio dots, slider thumbs and progress bars — and small fixed details such as chart bars and event chips.
@@ -78,10 +86,16 @@ Pick them visually at [ui.vamos.ist/themes](https://ui.vamos.ist/themes) or with
 | Path | What | License |
 |---|---|---|
 | `packages/ui` | The component kit (`@vamos-ui/react`) | MIT |
+| `packages/cli` | The `vamos-ui` command line | MIT |
+| `packages/mcp` | MCP server for AI coding agents (`@vamos-ui/mcp`) | MIT |
 | `packages/native` | The kit for React Native and Expo (`@vamos-ui/native`) | MIT |
 | `apps/mobile` | Expo demo app for `packages/native` | MIT |
 | `apps/www` | Docs site, examples and blocks (ui.vamos.ist) | MIT |
+| `packages/builder` | Page builder (`@vamos-ui/builder`) | FSL-1.1-ALv2 |
+| `packages/commerce-admin` | Store admin (`@vamos-ui/commerce-admin`) | FSL-1.1-ALv2 |
 | `apps/admin` | Multi-app panel demo (Site/CMS, CRM, People, Work) | FSL-1.1-ALv2 |
+
+The kit, the CLI and the MCP server are open source (MIT). The FSL parts are source-available: use, change and self-host them for yourself and your clients, but not as a competing product; each release becomes Apache-2.0 after two years.
 
 See [LICENSE.md](LICENSE.md) and [TRADEMARKS.md](TRADEMARKS.md). "Vamos", "Vamos UI" and the logo are trademarks — forks must rename.
 
@@ -95,6 +109,6 @@ pnpm --filter @vamos-ui/react test     # unit + a11y tests
 node scripts/gen.mjs                 # regenerate indexes after adding components or blocks
 ```
 
-Contributions are welcome — read [CONTRIBUTING.md](CONTRIBUTING.md) (DCO sign-off required).
+Contributions are welcome — read [CONTRIBUTING.md](CONTRIBUTING.md) (DCO sign-off required) and the [code of conduct](CODE_OF_CONDUCT.md).
 
 Security issues: see [SECURITY.md](SECURITY.md) — please report privately, not in a public issue.

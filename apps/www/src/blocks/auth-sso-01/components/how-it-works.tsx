@@ -13,14 +13,14 @@ export function HowItWorks() {
   ];
   return (
     <aside aria-label={c("How single sign-on works", "Tek oturum açma nasıl çalışır")} className="surface-nav relative hidden overflow-hidden rounded-ui-lg p-8 lg:flex lg:flex-col lg:justify-between">
-      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-nav-fg/60">{c("Single sign-on", "Tek oturum açma")}</p>
+      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-nav-fg/75">{c("Single sign-on", "Tek oturum açma")}</p>
       <ol className="relative my-10 grid gap-9">
         <span aria-hidden className="absolute bottom-6 start-[1.2rem] top-6 border-s border-dashed border-nav-line" />
         {hops.map((h, i) => (
           <li key={h.title} className="relative grid grid-cols-[2.5rem_minmax(0,1fr)] gap-4">
             <span className="relative grid size-10 place-items-center rounded-full border border-nav-line bg-nav text-nav-fg-strong [&_svg]:size-[18px]">{h.icon}</span>
             <div>
-              <p className="font-mono text-[11px] text-nav-fg/60">0{i + 1}</p>
+              <p className="font-mono text-[11px] text-nav-fg/75">0{i + 1}</p>
               <p className="text-[15px] font-medium text-nav-fg-strong">{h.title}</p>
               <p className="mt-0.5 text-[13px] leading-relaxed text-nav-fg/75">{h.body}</p>
             </div>

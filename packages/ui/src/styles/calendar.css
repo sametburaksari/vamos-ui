@@ -54,7 +54,7 @@
   .ui-cal-day:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; z-index: 1; }
 
   .ui-cal [data-weekend] .ui-cal-day { color: var(--fg-muted); }
-  .ui-cal [data-outside] .ui-cal-day { color: var(--fg-subtle); opacity: 0.6; }
+  .ui-cal [data-outside] .ui-cal-day { color: var(--fg-subtle); }
 
   /* Today: accent-ink number with a short bar above it. */
   .ui-cal [data-today]:not([data-selected]) .ui-cal-day { color: var(--accent-ink); font-weight: 650; }

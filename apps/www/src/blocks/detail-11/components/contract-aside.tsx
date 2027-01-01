@@ -129,10 +129,10 @@ export function RemindersSection({
           const past = when < TODAY;
           const Icon = r.channel === "email" ? Mail : ClipboardCheck;
           return (
-            <li key={r.id} className={cn("group flex min-w-0 items-start gap-2.5 rounded-ui border border-line px-3 py-2.5 transition-opacity", !r.on && "opacity-60")}>
+            <li key={r.id} className={cn("group flex min-w-0 items-start gap-2.5 rounded-ui border border-line px-3 py-2.5 transition-colors", !r.on && "bg-surface-2")}>
               <Icon className="mt-0.5 size-3.5 shrink-0 text-fg-subtle" aria-hidden />
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] text-fg">
+                <p className={cn("text-[13px]", r.on ? "text-fg" : "text-fg-muted")}>
                   <span className="tabular">{r.daysBefore}</span> {c("days", "gün")} {t(anchorLabels[r.anchor])}
                 </p>
                 <p className="mt-0.5 truncate text-[12px] text-fg-muted">

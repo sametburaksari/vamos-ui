@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { bool, str, type ParsedArgs } from "../args";
 import { writeAgentFiles } from "../core/agent";
@@ -98,6 +98,12 @@ export async function init(ctx: Context, args: ParsedArgs): Promise<number> {
     const res = await applyPreset(root, config, preset, { dryRun: bool(args.flags, "dry-run") });
     config = { ...config, theme: res.theme };
     p.log.step(`Preset ${pc.bold(encodePreset(preset))}: ${describePreset(preset)}${res.brand ? pc.dim(` (wrote ${res.brand.file} and ${res.brand.cssFile})`) : ""}${bool(args.flags, "dry-run") ? pc.dim(" (dry run)") : ""}`);
+  }
+
+  // create-next-app's starter CSS: its body rule wins over the kit's font and text colour.
+  const cssFile = path.join(root, config.css);
+  if (existsSync(cssFile) && /\bbody\s*\{[^}]*(?:font-family:\s*Arial|var\(--foreground\))/.test(readFileSync(cssFile, "utf8"))) {
+    p.log.warn(`${config.css} still has the create-next-app starter styles. Delete its ":root", "@theme inline" and "body" rules: they replace the kit's font and text colour.`);
   }
 
   // Agent rules are on by default (AI assistants then follow the kit from the first prompt); --no-agent skips them.

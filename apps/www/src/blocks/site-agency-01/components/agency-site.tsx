@@ -172,7 +172,7 @@ export function AgencySite({ locale }: { locale: SiteLocale }) {
         ]}
         contact={{ phone: PHONE, email: "hello@odastudio.example", address: { line: "Rıhtım Caddesi 21", district: "Kadıköy", city: "İstanbul", postalCode: "34716", country: "TR" } }}
         social={[{ network: "instagram", href: "https://instagram.com/odastudio" }, { network: "linkedin", href: "https://linkedin.com/company/odastudio" }]}
-        legalLinks={[{ href: "/privacy", label: t({ en: "Privacy", tr: "Gizlilik" }) }, { href: "/kvkk", label: t({ en: "KVKK notice", tr: "KVKK aydınlatma metni" }) }]}
+        legalLinks={[{ href: "/privacy", label: t({ en: "Privacy", tr: "Gizlilik" }) }, { href: t({ en: "/cookies", tr: "/kvkk" }), label: t({ en: "Cookies", tr: "KVKK aydınlatma metni" }) }]}
         year={2026}
       />
     </div>
