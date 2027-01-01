@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in the kit, the CLI, the MCP server or the docs does not work.
+labels: [bug]
+body:
+  - type: dropdown
+    id: package
+    attributes:
+      label: Where is the problem?
+      options:
+        - "@vamos-ui/react"
+        - vamos-ui (CLI)
+        - "@vamos-ui/mcp"
+        - "@vamos-ui/native"
+        - "@vamos-ui/builder or @vamos-ui/commerce-admin"
+        - Docs (ui.vamos.ist)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: 0.11.0
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest code or command that shows it. A repository or sandbox link is even better.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Framework, browser, Node version and package manager, as far as they matter.
+      placeholder: Next.js 16, Chrome 142, Node 22, pnpm 11

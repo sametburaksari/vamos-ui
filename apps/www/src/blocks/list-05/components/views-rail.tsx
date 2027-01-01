@@ -82,7 +82,7 @@ export function ViewsRail({ views, setViews, className }: { views: ContactView[]
           <span className="min-w-0 flex-1 truncate">{v ? t(v.label) : c("All contacts", "Tüm kişiler")}</span>
           {v?.isDefault ? <Star aria-label={c("Default view", "Varsayılan görünüm")} className="size-3 shrink-0 fill-current text-fg-subtle" /> : null}
           {Icon ? <Icon aria-hidden className="size-3 shrink-0 text-fg-subtle" /> : null}
-          <span className="tabular min-w-6 text-end text-[12px] text-fg-subtle">{f.number(count(v))}</span>
+          <span className="tabular min-w-6 text-end text-[12px] text-fg-muted">{f.number(count(v))}</span>
         </button>
         {on && dirty ? (
           <div className="ui-fade mt-1 mb-1.5 ms-2.5 grid gap-1.5 rounded-ui-sm border border-dashed border-line px-2.5 py-2">

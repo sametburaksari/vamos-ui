@@ -358,8 +358,10 @@ export function verifySource(code: string, filename: string): VerifyIssue[] {
     const hidden = staticValue(attr(t, "aria-hidden")) !== "false" && !!attr(t, "aria-hidden");
     const click = attr(t, "onClick", "onclick");
     const onlyStops = !!click?.value && /^\{\s*\(?\s*\w*\s*\)?\s*=>\s*\{?\s*\w+\.stopPropagation\(\);?\s*\}?\s*\}$/.test(click.value);
-    if (isDom && NON_INTERACTIVE.has(lower) && click && !onlyStops && !t.spread && !hidden) {
-      const role = staticValue(attr(t, "role"));
+    const role = staticValue(attr(t, "role"));
+    // role="presentation": a pointer shortcut (click the empty backdrop) next to real controls.
+    const decorative = role === "presentation" || role === "none";
+    if (isDom && NON_INTERACTIVE.has(lower) && click && !onlyStops && !t.spread && !hidden && !decorative) {
       const hasRole = !!attr(t, "role");
       // Options/items inside a composite widget get focus via aria-activedescendant or roving tabindex.
       const hasTab = !!attr(t, "tabIndex", "tabindex") || (!!role && COMPOSITE_CHILD_ROLES.has(role));

@@ -74,7 +74,7 @@ function AppBehind({ note, onNote, onExpire }: { note: string | null; onNote: (v
             >
               {navIcons[n.id]}
               <span className="flex-1">{t(n.label)}</span>
-              {n.count ? <span className="font-mono text-[11px] text-nav-fg/60">{n.count}</span> : null}
+              {n.count ? <span className="font-mono text-[11px] text-nav-fg/75">{n.count}</span> : null}
             </a>
           ))}
         </nav>

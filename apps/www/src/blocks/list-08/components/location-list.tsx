@@ -102,14 +102,14 @@ export function LocationList({ items, selectedId, onSelect, onClear }: LocationL
                         </Badge>
                       ) : null}
                     </span>
-                    <span className="truncate text-xs text-fg-subtle">
+                    <span className="truncate text-xs text-fg-muted">
                       {t(kindLabels[l.kind])} · {l.district}
                       {!l.open && l.closedReason ? ` · ${t(l.closedReason)}` : ` · ${l.hours.open}–${l.hours.close}`}
                     </span>
                   </span>
                   <span className="grid justify-items-end gap-0.5">
                     <span className="font-mono text-[15px] leading-none text-fg tabular">{f.number(l.metric)}</span>
-                    <span className="text-[11px] whitespace-nowrap text-fg-subtle max-sm:sr-only">{t(metricLabels[l.kind])}</span>
+                    <span className="text-[11px] whitespace-nowrap text-fg-muted max-sm:sr-only">{t(metricLabels[l.kind])}</span>
                   </span>
                 </button>
               </li>

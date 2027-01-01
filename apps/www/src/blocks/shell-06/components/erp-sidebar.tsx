@@ -50,7 +50,7 @@ export function ErpSidebar({ active, onNavigate, className, shortcut }: ErpSideb
         <span aria-hidden className="grid size-7 place-items-center rounded-md bg-accent font-mono text-[11px] font-bold text-accent-fg">KL</span>
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate text-[13px] font-semibold text-nav-fg-strong">Kiln &amp; Linen</span>
-          <span className="block truncate font-mono text-[10.5px] tracking-wide text-nav-fg/55">ERP · FY2026 · TRY</span>
+          <span className="block truncate font-mono text-[10.5px] tracking-wide text-nav-fg/75">ERP · FY2026 · TRY</span>
         </span>
       </div>
 
@@ -81,7 +81,7 @@ export function ErpSidebar({ active, onNavigate, className, shortcut }: ErpSideb
 
       <nav aria-label={c("Modules", "Modüller")} className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 scrollbar-none">
         {sections.length === 0 ? (
-          <p className="px-3 py-6 text-[12.5px] text-nav-fg/60">{c(`No screen called “${query}”.`, `“${query}” adında bir ekran yok.`)}</p>
+          <p className="px-3 py-6 text-[12.5px] text-nav-fg/75">{c(`No screen called “${query}”.`, `“${query}” adında bir ekran yok.`)}</p>
         ) : null}
         <ul className="grid gap-0.5">
           {sections.map((s) => {
@@ -133,7 +133,7 @@ export function ErpSidebar({ active, onNavigate, className, shortcut }: ErpSideb
                             {current ? <span aria-hidden className="absolute -start-[9px] top-1.5 bottom-1.5 w-[2px] rounded-full bg-accent" /> : null}
                             <span className="min-w-0 flex-1 truncate">{t(i.label)}</span>
                             {i.count !== undefined ? (
-                              <span className={cn("tabular font-mono text-[11px]", i.alert ? "font-semibold text-warning" : "text-nav-fg/50")}>{f.number(i.count)}</span>
+                              <span className={cn("tabular font-mono text-[11px]", i.alert ? "font-semibold text-warning" : "text-nav-fg/75")}>{f.number(i.count)}</span>
                             ) : null}
                           </a>
                         </li>
@@ -169,7 +169,7 @@ export function ErpSidebar({ active, onNavigate, className, shortcut }: ErpSideb
           <Avatar name={me.name} size="sm" status={me.status} />
           <span className="min-w-0 flex-1 leading-tight">
             <span className="block truncate text-[12.5px] font-medium text-nav-fg-strong">{me.name}</span>
-            <span className="block truncate text-[11px] text-nav-fg/55">{t(me.title)}</span>
+            <span className="block truncate text-[11px] text-nav-fg/75">{t(me.title)}</span>
           </span>
         </div>
       </div>

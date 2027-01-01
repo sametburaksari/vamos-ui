@@ -68,7 +68,7 @@ export function ContactPage({ locale }: { locale: SiteLocale }) {
             { name: "subject", label: t({ en: "Topic", tr: "Konu" }), options: [t({ en: "Bookkeeping", tr: "Ön muhasebe" }), t({ en: "Tax return", tr: "Vergi beyannamesi" }), t({ en: "Payroll", tr: "Bordro" }), t({ en: "Prices and payment", tr: "Fiyat ve ödeme" }), t({ en: "Something else", tr: "Diğer" })] },
             { name: "message", required: true, placeholder: t({ en: "Which service, which office, any preferred days…", tr: "Hangi hizmet, hangi ofis, tercih ettiğiniz günler…" }) },
           ]}
-          privacyLink={{ href: "/kvkk", label: t({ en: "privacy notice (KVKK)", tr: "KVKK aydınlatma metni" }) }}
+          privacyLink={{ href: t({ en: "/privacy", tr: "/kvkk" }), label: t({ en: "privacy notice", tr: "KVKK aydınlatma metni" }) }}
           privacyCheckbox
           marketingConsent
           info={{ phone: PHONE, email: EMAIL, address: locations[0]!.address, hours }}
@@ -111,7 +111,7 @@ export function ContactPage({ locale }: { locale: SiteLocale }) {
         ]}
         contact={{ phone: PHONE, email: EMAIL, address: locations[0]!.address }}
         social={[{ network: "linkedin", href: "https://linkedin.com/company/example" }, { network: "youtube", href: "https://youtube.com/@example" }]}
-        legalLinks={[{ href: "/kvkk", label: t({ en: "KVKK notice", tr: "KVKK aydınlatma metni" }) }, { href: "/terms", label: t({ en: "Terms of service", tr: "Hizmet koşulları" }) }]}
+        legalLinks={[{ href: t({ en: "/privacy", tr: "/kvkk" }), label: t({ en: "Privacy notice", tr: "KVKK aydınlatma metni" }) }, { href: "/terms", label: t({ en: "Terms of service", tr: "Hizmet koşulları" }) }]}
         company={{ legalName: "Ardıç Danışmanlık Hizmetleri A.Ş.", registry: [{ label: "MERSİS", value: "0000 0000 0000 0000" }, { label: t({ en: "Tax office", tr: "Vergi dairesi" }), value: "Şişli · 000 000 0000" }] }}
         year={2026}
       />

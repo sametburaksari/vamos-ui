@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://ui.vamos.ist/docs
+    about: Installation guides, theming, every component and block.
+  - name: Security problem
+    url: https://github.com/sametburaksari/vamos-ui/security/advisories/new
+    about: Report vulnerabilities privately, never in a public issue.

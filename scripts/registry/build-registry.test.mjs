@@ -323,10 +323,16 @@ describe("buildRegistry (this repository)", () => {
       for (const d of item.dependencies) {
         const at = d.lastIndexOf("@");
         assert.ok(at > 0, `${item.name}: ${d} has a version`);
-        assert.equal(pkg.dependencies[d.slice(0, at)], d.slice(at + 1), `${item.name}: ${d}`);
+        assert.equal({ ...pkg.devDependencies, ...pkg.dependencies }[d.slice(0, at)], d.slice(at + 1), `${item.name}: ${d}`);
       }
       if (item.type === "component" || item.type === "block") assert.ok(item.registryDependencies.includes("styles"), `${item.name} needs styles`);
     }
+  });
+
+  test("packages without their own types bring their @types package", () => {
+    const deps = (name) => result.items.find((i) => i.name === name).dependencies;
+    assert.ok(deps("import-wizard").some((d) => d.startsWith("@types/papaparse@")));
+    assert.ok(deps("hierarchy-chart").some((d) => d.startsWith("@types/d3-hierarchy@")));
   });
 
   test("tokens and axes", () => {

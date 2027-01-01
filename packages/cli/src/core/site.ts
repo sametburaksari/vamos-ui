@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { collectRoutes, internalHrefs } from "../site-check";
+import { collectRoutes, hrefShownIn, htmlLang, internalHrefs } from "../site-check";
 import { countryOfSite } from "../project/jurisdiction";
 import { AI_BOTS, SITE_FILE, parseSiteJson, type SiteInfo } from "../site-info";
 import type { ProjectInfo } from "./project";
@@ -328,7 +328,7 @@ export const LAYOUT_METADATA_SNIPPET = `export const metadata: Metadata = {
   title: { default: "Business name — what it does, where", template: "%s — Business name" },
   description: "120–160 characters: what the business offers, where, and why someone should get in touch.",
   alternates: { canonical: "/" },
-  openGraph: { type: "website", url: "/", siteName: "Business name", locale: "tr_TR", images: ["/og.jpg"] },
+  openGraph: { type: "website", url: "/", siteName: "Business name", locale: "en_US", images: ["/og.jpg"] },
 };`;
 
 /**
@@ -363,8 +363,12 @@ export function planEssentials(
   // Links from the installed website blocks and the app's own files.
   const blocksDir = config.blocksDir.replace(/\/+$/, "");
   const scanned = paths.filter((p) => /\.(?:tsx|jsx|ts|js)$/.test(p) && ((p.startsWith(`${blocksDir}/`) && isSiteBlock(p.slice(blocksDir.length + 1).split("/")[0]!)) || p.startsWith(`${appDir}/`)));
+  const layoutPath = paths.find((p) => new RegExp(`^${appDir}/layout\\.(?:tsx|jsx|ts|js)$`).test(p)) ?? null;
+  const layout = layoutPath ? readFileSync(path.join(root, layoutPath), "utf8") : "";
+  const layoutLang = htmlLang(layout);
+  const pageLang = site?.locale?.trim() || layoutLang;
   const linked = new Set<string>();
-  for (const p of scanned) for (const h of internalHrefs(readFileSync(path.join(root, p), "utf8"))) linked.add(h.path.replace(/\/+$/, "") || "/");
+  for (const p of scanned) for (const h of internalHrefs(readFileSync(path.join(root, p), "utf8"))) if (hrefShownIn(h, pageLang)) linked.add(h.path.replace(/\/+$/, "") || "/");
 
   // app/site.ts: written now, or an existing one that already exports what the site.json files import.
   const exists = (re: RegExp) => paths.some((p) => re.test(p));
@@ -417,11 +421,7 @@ export function planEssentials(
   // (aydınlatma metni) even when no block links one yet: write it, and say where to link it.
   const appSources = scanned.filter((p) => p.startsWith(`${appDir}/`) || p.startsWith(`${blocksDir}/`));
   const readSource = (p: string) => readFileSync(path.join(root, p), "utf8");
-  const layoutLang = (() => {
-    const lp = paths.find((p) => new RegExp(`^${appDir}/layout\\.(?:tsx|jsx|ts|js)$`).test(p));
-    return lp ? (/<html\b[^>]*\blang="([^"]+)"/.exec(readSource(lp))?.[1] ?? "") : "";
-  })();
-  const turkish = /^tr(?:-|$)/i.test(site?.locale?.trim() || layoutLang);
+  const turkish = /^tr(?:-|$)/i.test(pageLang);
   const uiDir = config.uiDir?.replace(/\/+$/, "");
   const collectsData =
     (!!uiDir && existsSync(path.join(root, uiDir, "blocks", "site", "contact-form.tsx"))) ||
@@ -537,8 +537,6 @@ export function planEssentials(
   }
   files.unshift(...basics);
 
-  const layoutPath = paths.find((p) => new RegExp(`^${appDir}/layout\\.(?:tsx|jsx|ts|js)$`).test(p)) ?? null;
-  const layout = layoutPath ? readFileSync(path.join(root, layoutPath), "utf8") : "";
   let layoutMissing = ["metadataBase", "alternates", "openGraph"].filter((k) => !new RegExp(`\\b${k}\\b`).test(layout));
   let jsonLdInLayout = useSite && !/<SiteJsonLd\b/.test(layout);
 

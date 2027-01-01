@@ -14,9 +14,9 @@ export default function Login01() {
           <p className="font-display text-[length:calc(34px*var(--display-scale))] leading-[1.15] text-nav-fg-strong">
             “We moved four internal tools into <em className="text-accent">one</em> panel and nobody had to relearn anything.”
           </p>
-          <footer className="mt-4 text-[13px] text-nav-fg/70">Operations lead, 40-person agency</footer>
+          <footer className="mt-4 text-[13px] text-nav-fg/75">Operations lead, 40-person agency</footer>
         </blockquote>
-        <div className="text-[12px] text-nav-fg/50">© 2026 Northpoint</div>
+        <div className="text-[12px] text-nav-fg/75">© 2026 Northpoint</div>
       </section>
 
       <section className="grid place-items-center p-6">

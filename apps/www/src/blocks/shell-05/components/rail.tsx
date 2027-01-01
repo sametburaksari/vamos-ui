@@ -107,7 +107,7 @@ export function FlyoutPanel({ section, pinned, onPinnedChange, onClose, view, on
         {icon}
         <span className="min-w-0 flex-1 truncate">{label}</span>
         {count !== undefined ? (
-          <span className={cn("tabular text-[11.5px]", tone === "warning" && count > 0 ? "font-semibold text-warning" : "text-nav-fg/55")}>{f.number(count)}</span>
+          <span className={cn("tabular text-[11.5px]", tone === "warning" && count > 0 ? "font-semibold text-warning" : "text-nav-fg/75")}>{f.number(count)}</span>
         ) : null}
       </button>
     );
@@ -142,7 +142,7 @@ export function FlyoutPanel({ section, pinned, onPinnedChange, onClose, view, on
       {section === "media" ? (
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 scrollbar-none">
-            <p className="px-2.5 pt-1 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-nav-fg/50">{c("Library", "Kütüphane")}</p>
+            <p className="px-2.5 pt-1 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-nav-fg/75">{c("Library", "Kütüphane")}</p>
             <ul className="grid gap-px">
               <li>{row("all", c("All media", "Tüm medya"), <Layers className="size-4 opacity-80" aria-hidden />, counts.all)}</li>
               {folders.map((fo) => (
@@ -155,7 +155,7 @@ export function FlyoutPanel({ section, pinned, onPinnedChange, onClose, view, on
                           aria-expanded={!!openFolders[fo.id]}
                           aria-label={`${t(fo.name)}: ${openFolders[fo.id] ? c("collapse", "daralt") : c("expand", "genişlet")}`}
                           onClick={() => setOpenFolders((s) => ({ ...s, [fo.id]: !s[fo.id] }))}
-                          className="grid size-8 shrink-0 place-items-center rounded-lg text-nav-fg/60 hover:bg-nav-hover hover:text-nav-fg-strong focus-ring"
+                          className="grid size-8 shrink-0 place-items-center rounded-lg text-nav-fg/75 hover:bg-nav-hover hover:text-nav-fg-strong focus-ring"
                         >
                           <ChevronRight className={cn("size-3.5 transition-transform rtl:-scale-x-100", openFolders[fo.id] && "rotate-90 rtl:-rotate-90")} aria-hidden />
                         </button>
@@ -176,7 +176,7 @@ export function FlyoutPanel({ section, pinned, onPinnedChange, onClose, view, on
               ))}
             </ul>
 
-            <p className="px-2.5 pt-5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-nav-fg/50">{c("Smart collections", "Akıllı koleksiyonlar")}</p>
+            <p className="px-2.5 pt-5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-nav-fg/75">{c("Smart collections", "Akıllı koleksiyonlar")}</p>
             <ul className="grid gap-px">
               <li>{row("recent", c("Added this week", "Bu hafta eklenenler"), <Clock3 className="size-4 opacity-80" aria-hidden />, counts.recent)}</li>
               <li>{row("missing-alt", c("Missing alt text", "Alt metni eksik"), <CircleAlert className="size-4 opacity-80" aria-hidden />, counts["missing-alt"], "warning")}</li>
@@ -190,7 +190,7 @@ export function FlyoutPanel({ section, pinned, onPinnedChange, onClose, view, on
               value={storage.usedBytes}
               max={storage.totalBytes}
               label={<span className="text-[12px] text-nav-fg">{c("Storage", "Depolama")}</span>}
-              showValue={() => <span className="tabular text-[12px] text-nav-fg/70">{f.bytes(storage.usedBytes)} / {f.bytes(storage.totalBytes)}</span>}
+              showValue={() => <span className="tabular text-[12px] text-nav-fg/75">{f.bytes(storage.usedBytes)} / {f.bytes(storage.totalBytes)}</span>}
             />
           </div>
         </div>
@@ -202,14 +202,14 @@ export function FlyoutPanel({ section, pinned, onPinnedChange, onClose, view, on
                 <span className="flex min-h-8 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] text-nav-fg">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{t(l.label)}</span>
-                    {l.hint ? <span className="block text-[11.5px] text-nav-fg/55">{t(l.hint)}</span> : null}
+                    {l.hint ? <span className="block text-[11.5px] text-nav-fg/75">{t(l.hint)}</span> : null}
                   </span>
-                  {l.count !== undefined ? <span className="tabular text-[11.5px] text-nav-fg/55">{f.number(l.count)}</span> : null}
+                  {l.count !== undefined ? <span className="tabular text-[11.5px] text-nav-fg/75">{f.number(l.count)}</span> : null}
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mx-2.5 mt-4 border-t border-nav-line pt-3 text-[12px] leading-relaxed text-nav-fg/60">
+          <p className="mx-2.5 mt-4 border-t border-nav-line pt-3 text-[12px] leading-relaxed text-nav-fg/75">
             {c("This preview shows the media library. Open Media in the rail to go back.", "Bu önizleme medya kütüphanesini gösterir. Geri dönmek için şeritten Medya'yı açın.")}
           </p>
         </div>

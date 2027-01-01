@@ -24,6 +24,19 @@ describe("collectRoutes / internalHrefs", () => {
     const hrefs = internalHrefs(`<a href="/menu?x=1">M</a>; const l = { href: "/kvkk#haklar" }; <Link href={"/about"} />; const src = "/img.jpg"; <a href="https://x.dev/y" />`);
     expect(hrefs.map((h) => h.path)).toEqual(["/menu", "/kvkk", "/about"]);
   });
+
+  it("reads hrefs written per language and checks only the ones the site shows", () => {
+    const content = `const l = [{ href: t({ en: "/privacy", tr: "/kvkk" }), label: t({ en: "Privacy", tr: "KVKK" }) }];`;
+    expect(internalHrefs(content).map((h) => [h.path, h.lang])).toEqual([["/privacy", "en"], ["/kvkk", "tr"]]);
+    const missing = (lang: string) =>
+      verifyProject({
+        paths: ["app/page.tsx", "app/layout.tsx", "components/f.tsx"],
+        sources: [{ path: "app/layout.tsx", content: `<html lang="${lang}">` }, { path: "components/f.tsx", content }],
+      }).filter((i) => i.rule === "missing-route").map((i) => /Link to (\S+)/.exec(i.message)![1]);
+    expect(missing("en")).toEqual(["/privacy"]);
+    expect(missing("de")).toEqual(["/privacy"]);
+    expect(missing("tr")).toEqual(["/kvkk"]);
+  });
 });
 
 describe("verifyProject", () => {

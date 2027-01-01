@@ -60,12 +60,12 @@ export function NotFoundPanel() {
           </Button>
         </div>
 
-        <form role="search" action="#search" onSubmit={(e) => e.preventDefault()} className="mt-4 grid max-w-xl gap-2 border-t border-line pt-6">
+        <form role="search" action="#search" onSubmit={(e) => e.preventDefault()} className="mt-4 grid max-w-xl grid-cols-1 gap-2 border-t border-line pt-6">
           <label htmlFor="nf-search" className="text-[13px] font-medium text-fg">
             Search deals, contacts and companies
           </label>
           <div className="flex gap-2">
-            <Input id="nf-search" type="search" name="q" leading={<Search />} value={q} onChange={(e) => setQ(e.target.value)} clearable onClear={() => setQ("")} className="flex-1" />
+            <Input id="nf-search" type="search" name="q" leading={<Search />} value={q} onChange={(e) => setQ(e.target.value)} clearable onClear={() => setQ("")} className="min-w-0 flex-1" />
             <Button type="submit">Search</Button>
           </div>
           <p className="flex items-center gap-1.5 text-[12.5px] text-fg-subtle">

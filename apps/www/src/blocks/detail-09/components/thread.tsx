@@ -55,7 +55,7 @@ export function Thread({ messages, channel, now }: { messages: ThreadMessage[]; 
               <header className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                 <Avatar name={author.name} size="sm" />
                 <span className="text-sm font-medium text-fg">{author.name}</span>
-                <span className="text-xs text-fg-subtle max-sm:hidden">{author.title}</span>
+                <span className="text-xs text-fg-muted max-sm:hidden">{author.title}</span>
                 {note ? (
                   <Badge tone="warning" size="sm" className="gap-1">
                     <Lock className="size-3" aria-hidden />
@@ -64,7 +64,7 @@ export function Thread({ messages, channel, now }: { messages: ThreadMessage[]; 
                 ) : isCustomer ? (
                   <Badge tone="outline" size="sm">{c(`via ${channel}`, `${channel} ile`)}</Badge>
                 ) : null}
-                <time dateTime={m.at} className="ms-auto text-xs text-fg-subtle tabular" title={f.date(m.at, { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul" })}>
+                <time dateTime={m.at} className="ms-auto text-xs text-fg-muted tabular" title={f.date(m.at, { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul" })}>
                   {ago(m.at)}
                 </time>
               </header>

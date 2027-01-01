@@ -64,7 +64,7 @@ export function Dashboard() {
         ))}
       </div>
 
-      <div className="mt-(--gap) grid gap-(--gap) lg:grid-cols-3">
+      <div className="mt-(--gap) grid grid-cols-1 gap-(--gap) lg:grid-cols-3">
         <Card className="ui-rise lg:col-span-2" style={{ animationDelay: "240ms" }}>
           <CardHeader
             title="Traffic"
@@ -91,7 +91,7 @@ export function Dashboard() {
         </Card>
       </div>
 
-      <div className="mt-(--gap) grid gap-(--gap) lg:grid-cols-3">
+      <div className="mt-(--gap) grid grid-cols-1 gap-(--gap) lg:grid-cols-3">
         <Card className="ui-rise lg:col-span-2" style={{ animationDelay: "360ms" }}>
           <CardHeader title="Recent posts" action={<Button variant="link" size="sm">View all</Button>} />
           <ul className="border-t border-line">

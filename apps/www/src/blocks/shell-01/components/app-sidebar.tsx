@@ -72,7 +72,7 @@ export function AppSidebar({
         return collapsed ? (
           <li key={`${scope}-s${i}`} aria-hidden className="mx-4 my-2 h-px bg-nav-line" />
         ) : (
-          <li key={`${scope}-s${i}`} className="px-4.5 pt-4 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-nav-fg/45">
+          <li key={`${scope}-s${i}`} className="px-4.5 pt-4 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-nav-fg/75">
             {e.section}
           </li>
         );
@@ -140,7 +140,7 @@ export function AppSidebar({
       {!mobile && <button
         onClick={onToggle}
         aria-label={collapsed ? "Expand menu" : "Collapse menu"}
-        className={cn("flex h-10 items-center gap-3 border-t border-nav-line text-[12.5px] text-nav-fg/70 hover:text-nav-fg-strong focus-ring", collapsed ? "justify-center" : "px-4.5")}
+        className={cn("flex h-10 items-center gap-3 border-t border-nav-line text-[12.5px] text-nav-fg/75 hover:text-nav-fg-strong focus-ring", collapsed ? "justify-center" : "px-4.5")}
       >
         {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
         {!collapsed && "Collapse"}
@@ -154,7 +154,7 @@ export function AppSidebar({
           onMouseLeave={closeFlyout}
         >
           <ul className="min-w-48 rounded-xl border border-nav-popover-border bg-nav-popover p-1.5 text-nav-fg shadow-2xl">
-            {collapsed && <li className="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-nav-fg/60">{flyout.item.label}</li>}
+            {collapsed && <li className="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-nav-fg/75">{flyout.item.label}</li>}
             {(flyout.item.children ?? [{ label: flyout.item.label, href: flyout.item.href }]).map((c) => (
               <li key={c.href + c.label}>
                 <Link href={c.href} className="block rounded-md px-2.5 py-1.5 text-[13px] hover:bg-nav-hover hover:text-nav-fg-strong focus-ring">{c.label}</Link>
@@ -201,17 +201,17 @@ function AppSwitcher({ app, collapsed, onNavigate }: { app: AppDef; collapsed: b
           <>
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block truncate text-[13.5px] font-semibold text-nav-fg-strong">{app.name}</span>
-              <span className="block truncate text-[11.5px] text-nav-fg/60">Vamos · {app.description}</span>
+              <span className="block truncate text-[11.5px] text-nav-fg/75">Vamos · {app.description}</span>
             </span>
             <span className="sr-only">, switch app</span>
-            <ChevronsUpDown className="size-4 shrink-0 text-nav-fg/50" aria-hidden />
+            <ChevronsUpDown className="size-4 shrink-0 text-nav-fg/75" aria-hidden />
           </>
         )}
       </button>
 
       {open && (
         <div role="menu" className={cn("absolute z-50 mt-1 w-60 rounded-xl border border-nav-popover-border bg-nav-popover p-1.5 text-nav-fg shadow-2xl", collapsed ? "start-full top-2 ms-2" : "inset-x-2")}>
-          <div className="px-2.5 pt-1 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-nav-fg/50">Apps</div>
+          <div className="px-2.5 pt-1 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-nav-fg/75">Apps</div>
           {apps.map((a) => {
             const AIcon = a.icon;
             return (
@@ -227,7 +227,7 @@ function AppSwitcher({ app, collapsed, onNavigate }: { app: AppDef; collapsed: b
                 </span>
                 <span className="min-w-0 flex-1 leading-tight">
                   <span className="block text-[13px] font-medium text-nav-fg-strong">{a.name}</span>
-                  <span className="block truncate text-[11.5px] text-nav-fg/55">{a.description}</span>
+                  <span className="block truncate text-[11.5px] text-nav-fg/75">{a.description}</span>
                 </span>
                 {a.id === app.id && <Check className="size-4 text-accent" />}
               </Link>

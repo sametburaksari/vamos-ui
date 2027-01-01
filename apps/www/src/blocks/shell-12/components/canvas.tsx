@@ -23,7 +23,8 @@ const toneClass: Record<Section["tone"], string> = {
 export function Canvas({ sections, selectedId, onSelect, device }: { sections: Section[]; selectedId: string | null; onSelect: (id: string) => void; device: Device }) {
   const { t, c } = useBlockFormat();
   return (
-    <div className="min-h-0 flex-1 overflow-auto bg-surface-2 px-3 py-6 md:px-8 md:py-10" onClick={(e) => e.target === e.currentTarget && onSelect("")}>
+    // Clicking the empty area is a pointer shortcut; the section buttons do the same work from the keyboard.
+    <div role="presentation" className="min-h-0 flex-1 overflow-auto bg-surface-2 px-3 py-6 md:px-8 md:py-10" onClick={(e) => e.target === e.currentTarget && onSelect("")}>
       <div
         className="@container mx-auto overflow-hidden rounded-ui border border-line bg-surface shadow-xl transition-[max-width] duration-300 ease-out motion-reduce:transition-none"
         style={{ maxWidth: deviceWidth[device] }}

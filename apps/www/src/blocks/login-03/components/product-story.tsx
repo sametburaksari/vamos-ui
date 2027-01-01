@@ -34,7 +34,7 @@ export function ProductStory() {
 
       <div className="relative flex items-center justify-between gap-4 text-nav-fg-strong [&_span]:text-nav-fg-strong">
         <KilnMark />
-        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-nav-fg/60!">{c("Back office", "Arka ofis")}</span>
+        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-nav-fg/75!">{c("Back office", "Arka ofis")}</span>
       </div>
 
       <div className="relative grid max-w-[34rem] gap-8 lg:my-auto">
@@ -53,7 +53,7 @@ export function ProductStory() {
               onClick={() => setActive(i)}
               className={cn(
                 "-mb-px flex items-baseline gap-2 rounded-t-ui-sm border-b-2 px-2 pb-2.5 pt-1 text-[13px] transition-colors focus-ring",
-                i === active ? "border-accent text-nav-fg-strong" : "border-transparent text-nav-fg/65 hover:text-nav-fg-strong",
+                i === active ? "border-accent text-nav-fg-strong" : "border-transparent text-nav-fg/75 hover:text-nav-fg-strong",
               )}
             >
               <span className="font-mono text-[10.5px] opacity-70">0{i + 1}</span>
@@ -74,7 +74,7 @@ export function ProductStory() {
                 <CountUp value={ch.kpi.value} locale={lang === "tr" ? "tr-TR" : "en-US"} duration={1100} />
                 {ch.kpi.suffix}
               </p>
-              <p className="mt-2 text-[12.5px] text-nav-fg/70">{t(ch.kpi.label)}</p>
+              <p className="mt-2 text-[12.5px] text-nav-fg/75">{t(ch.kpi.label)}</p>
             </div>
             <Sparkline values={ch.spark} variant="area" width={168} height={44} color="var(--accent)" label={c("Trend", "Eğilim")} />
           </div>
@@ -82,7 +82,7 @@ export function ProductStory() {
           <ol className="grid gap-0 rounded-ui border border-nav-line bg-nav-sub/40 text-[13px]">
             {ch.log.map((l, i) => (
               <li key={i} className={cn("grid grid-cols-[3.25rem_minmax(0,1fr)] gap-3 px-4 py-2.5", i > 0 && "border-t border-nav-line")}>
-                <time className="font-mono text-[12px] text-nav-fg/60 tabular">{l.time}</time>
+                <time className="font-mono text-[12px] text-nav-fg/75 tabular">{l.time}</time>
                 <span className="text-nav-fg-strong/90">{t(l.text)}</span>
               </li>
             ))}
@@ -90,7 +90,7 @@ export function ProductStory() {
         </div>
       </div>
 
-      <p className="relative hidden text-[12px] text-nav-fg/55 lg:block">
+      <p className="relative hidden text-[12px] text-nav-fg/75 lg:block">
         {c("Overnight log for", "Gece kaydı:")} {f.date("2026-11-18", "long")}
       </p>
     </section>

@@ -166,7 +166,7 @@ export function IntegrationsMarketplace() {
                   )}
                 >
                   {cat === "all" ? c("All categories", "Tüm kategoriler") : t(integrationCategoryLabels[cat])}
-                  <span className="tabular text-[12px] text-fg-subtle">{counts(cat)}</span>
+                  <span className="tabular text-[12px] text-fg-muted">{counts(cat)}</span>
                 </button>
               </li>
             ))}
