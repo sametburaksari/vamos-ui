@@ -35,6 +35,22 @@ export const PACKAGES = [
     packDir: "packages/mcp",
     versionIn: [{ file: "packages/mcp/src/server.ts", re: /export const SERVER_VERSION = "([^"]+)";/ }],
   },
+  {
+    dir: "packages/builder",
+    name: "@vamos-ui/builder",
+    build: ["node", ["scripts/release/build-panel-package.mjs", "packages/builder"]],
+    packDir: "packages/builder/.npm",
+    licenseFile: "LICENSE.md",
+    versionIn: [],
+  },
+  {
+    dir: "packages/commerce-admin",
+    name: "@vamos-ui/commerce-admin",
+    build: ["node", ["scripts/release/build-panel-package.mjs", "packages/commerce-admin"]],
+    packDir: "packages/commerce-admin/.npm",
+    licenseFile: "LICENSE.md",
+    versionIn: [],
+  },
 ];
 
 export const readJson = (file) => JSON.parse(fs.readFileSync(path.join(ROOT, file), "utf8"));

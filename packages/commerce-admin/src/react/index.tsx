@@ -5,7 +5,8 @@
 //   <AdminApp extensions={[commerceAdminUi()]} … />
 //
 // Every screen talks to the routes of `commerceAdmin()` through the shell's `client.request`.
-// Styling is the kit's Tailwind classes: add `@source` for this package in the site's CSS.
+// Styling is the kit's Tailwind classes: import
+// "@vamos-ui/commerce-admin/react/styles.css" in the CSS file that has `@import "tailwindcss"`.
 import * as React from "react";
 import type { AdminScreen, AdminScreenProps, AdminUiExtension } from "@vamos-ui/builder/react";
 import { ApiBaseContext } from "./shared";

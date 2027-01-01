@@ -165,7 +165,7 @@ importers:
   packages/builder:
     dependencies:
       '@vamos-ui/react':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../ui
       zod:
         specifier: ^4.6.7
@@ -236,10 +236,10 @@ importers:
   packages/commerce-admin:
     dependencies:
       '@vamos-ui/builder':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../builder
       '@vamos-ui/react':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../ui
       zod:
         specifier: ^4.6.7

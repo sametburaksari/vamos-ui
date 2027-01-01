@@ -10,6 +10,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./react": "./src/react/index.tsx",
+    "./react/styles.css": "./src/react/styles.css",
     "./integrations": "./src/integrations/index.ts"
   },
   "files": [
@@ -28,8 +29,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@vamos-ui/builder": "workspace:*",
-    "@vamos-ui/react": "workspace:*",
+    "@vamos-ui/builder": "workspace:^",
+    "@vamos-ui/react": "workspace:^",
     "zod": "^4.6.7"
   },
   "peerDependencies": {

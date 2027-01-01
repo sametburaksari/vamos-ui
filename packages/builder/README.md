@@ -11,7 +11,33 @@ License: [FSL-1.1-ALv2](LICENSE.md). You can use, change and self-host it for yo
 | `@vamos-ui/builder` | anywhere (no React) | doc operations + undo history, site model + zod schemas, repositories, media (BlobStore, S3/R2, upload checks, image sniffing), password/roles helpers, `createAdminClient`, UI strings (en, tr) |
 | `@vamos-ui/builder/server` | Node, edge, Workers, Bun, Deno | `createAdminApi`, `resolvePage`, draft-preview tokens, `sitemapXml`, `robotsTxt`, `llmsTxt`, `mediaHandler` |
 | `@vamos-ui/builder/node` | Node only | `fsBlobs(dir, publicBase)` |
-| `@vamos-ui/builder/react` | — | **Not built yet.** The builder UI (canvas, navigator, inspector, screens) comes in a later step and drives the APIs above. |
+| `@vamos-ui/builder/react` | client | `<AdminApp>` (setup, sign in, pages, media, menus, users, settings) and `<PageEditor>`; styles in `@vamos-ui/builder/react/styles.css` |
+
+## Install
+
+```bash
+pnpm add @vamos-ui/react @vamos-ui/builder
+```
+
+```css
+/* app/admin/admin.css (Tailwind CSS v4) — import it in app/admin/layout.tsx */
+@import "tailwindcss";
+@import "@vamos-ui/react/styles.css";
+@import "@vamos-ui/builder/react/styles.css";
+```
+
+```tsx
+// app/admin/[[...path]]/admin.tsx
+"use client";
+import { AdminApp } from "@vamos-ui/builder/react";
+import { siteRegistry } from "@vamos-ui/react/blocks/registry";
+
+export function Admin({ path }: { path: string }) {
+  return <AdminApp basePath="/admin" apiBase="/admin/api" registry={siteRegistry} initialPath={path} />;
+}
+```
+
+The first visit to `/admin` creates the owner account. On a public server set `auth.setupToken` so nobody else can do it first. A complete example (pages, store, media, SQLite) is [`apps/site`](https://github.com/sametburaksari/vamos-ui/tree/main/apps/site).
 
 ## Admin API
 

@@ -32,8 +32,8 @@
 //      const api = createAdminApi({ store, blobs, registry: siteRegistry, mailer, previewSecret: process.env.PREVIEW_SECRET });
 //      export { api as GET, api as POST, api as PUT, api as PATCH, api as DELETE };
 //
-// Tailwind v4: add `@source "../node_modules/@vamos-ui/builder/src";` next to the kit's source so
-// the admin's classes are generated. Keep `basePath` here equal to `adminPath` of the API (both
+// Load both stylesheets from the CSS file that has `@import "tailwindcss"`: they carry the
+// `@source` lines Tailwind v4 needs to generate the admin's classes. Keep `basePath` here equal to `adminPath` of the API (both
 // default to "/admin") so navigation links from the API match the UI routes.
 
 export const nextAdmin = {

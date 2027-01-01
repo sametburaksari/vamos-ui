@@ -1,3 +1,6 @@
 /* @vamos-ui/builder admin UI styles. Import after @vamos-ui/react/styles.css. */
 @import "./shell/shell.css";
 @import "./editor/editor.css";
+
+/* Tailwind v4: generate the classes used by the admin screens. */
+@source "./";
