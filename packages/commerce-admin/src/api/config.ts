@@ -38,7 +38,7 @@ export const StoreSettingsSchema = z
     /** Letters/digits put in front of new order numbers (`createOrderId(prefix)`). */
     orderPrefix: z.string().regex(/^[A-Za-z0-9]{1,6}$/).default("ORD"),
     /** Unpaid orders older than this are cancelled by the cron. */
-    pendingPaymentMinutes: z.number().int().min(5).max(7 * 24 * 60).default(60),
+    pendingPaymentMinutes: z.number().int().min(5).max(7 * 24 * 60).default(180),
     returns: z
       .object({
         windowDays: z.number().int().min(0).max(365).default(14),

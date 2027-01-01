@@ -138,6 +138,11 @@ export interface StoredOrder {
   refunds: OrderRefund[];
   /** Sum of `refunds`, minor units. */
   refunded: number;
+  /**
+   * A refund claimed with `holdRefund` and not yet recorded: set before the provider is called so a
+   * second request (double click, retry) cannot send the same money again. Expires after 10 minutes.
+   */
+  refundHold?: { key: string; amount: number; at: string; reference: string; by?: string };
   timeline: OrderEvent[];
   notes: OrderNote[];
 }
@@ -176,6 +181,17 @@ export class OrderTransitionError extends Error {
     this.name = "OrderTransitionError";
   }
 }
+
+/** Another refund on this order is still being sent to the payment provider. */
+export class RefundInProgressError extends Error {
+  constructor(readonly orderId: string) {
+    super(`orders: a refund for ${orderId} is already in progress`);
+    this.name = "RefundInProgressError";
+  }
+}
+
+/** How long a refund hold blocks other refunds when its request never finished. */
+export const REFUND_HOLD_MS = 10 * 60 * 1000;
 
 export class OrderNotFoundError extends Error {
   readonly code = "not-found" as const;
@@ -282,10 +298,11 @@ export function createOrderRepo(store: DataStore, opts: OrderRepoOptions = {}) {
         }
         const next = structuredClone(cur);
         const ev = fn(next);
-        if (!ev?.length) return undefined;
+        // null: no change. []: a write without a timeline event (refund holds).
+        if (!ev) return undefined;
         events = ev;
         next.timeline.push(...ev);
-        next.updatedAt = ev[ev.length - 1]!.at;
+        next.updatedAt = ev.length ? ev[ev.length - 1]!.at : now().toISOString();
         return next;
       },
       { retries },
@@ -358,7 +375,8 @@ export function createOrderRepo(store: DataStore, opts: OrderRepoOptions = {}) {
 
     /**
      * Records a successful payment. Creates the order as `paid` when it does not exist, moves a
-     * `pending_payment` order to `paid`, and does nothing for an order already past that.
+     * `pending_payment` order to `paid`, reopens an unpaid `cancelled` order as `paid` (the payment
+     * came late), and does nothing for an order already past that.
      * `created` is true only the first time: run side effects (emails) only then.
      */
     async recordPayment(paid: PaidOrder): Promise<{ order: StoredOrder; created: boolean }> {
@@ -377,6 +395,20 @@ export function createOrderRepo(store: DataStore, opts: OrderRepoOptions = {}) {
       let first = false;
       const { order: updated } = await change(paid.id, (o) => {
         first = false;
+        if (o.status === "cancelled" && !o.payment && o.refunded === 0) {
+          // The payment arrived after the unpaid order was cancelled (provider retries, a slow
+          // 3-D Secure step). The buyer was charged: reopen it as paid so it can be shipped or
+          // refunded, instead of dropping the money on a final status.
+          first = true;
+          o.payment = paymentOf(paid);
+          delete o.cancelledAt;
+          const from = o.status;
+          o.status = "paid";
+          return [
+            { at, type: "payment", message: paid.provider },
+            { at, type: "status", from, to: "paid", message: "payment arrived after the order was cancelled" },
+          ];
+        }
         if (o.status !== "pending_payment") return null;
         first = true;
         o.payment = paymentOf(paid);
@@ -425,11 +457,12 @@ export function createOrderRepo(store: DataStore, opts: OrderRepoOptions = {}) {
      * Records money sent back (after the provider confirmed it). Status becomes `refunded` when the
      * refunds reach the order total, else `partially_refunded`.
      */
-    async addRefund(id: string, r: { amount: number; reason?: string; ref?: string; returnId?: string; by?: string }): Promise<StoredOrder> {
+    async addRefund(id: string, r: { amount: number; reason?: string; ref?: string; returnId?: string; by?: string; holdKey?: string }): Promise<StoredOrder> {
       if (!Number.isInteger(r.amount) || r.amount <= 0) throw new RangeError("orders: refund amount must be a positive whole number of minor units");
       const at = now().toISOString();
       return (
         await change(id, (o) => {
+          if (r.holdKey && o.refundHold?.key === r.holdKey) delete o.refundHold;
           if (o.refunded + r.amount > o.quote.total) throw new RangeError(`orders: refunds would exceed the order total (${o.refunded} + ${r.amount} > ${o.quote.total})`);
           const refund: OrderRefund = { id: newId("rfd"), at, amount: r.amount, ...(r.reason ? { reason: r.reason } : {}), ...(r.ref ? { ref: r.ref } : {}), ...(r.returnId ? { returnId: r.returnId } : {}), ...(r.by ? { by: r.by } : {}) };
           o.refunds.push(refund);
@@ -440,6 +473,36 @@ export function createOrderRepo(store: DataStore, opts: OrderRepoOptions = {}) {
           return events;
         })
       ).order;
+    },
+
+    /**
+     * Claims a refund before the payment provider is called (compare-and-set): throws
+     * `RefundInProgressError` while another hold is live and `RangeError` when `amount` exceeds what
+     * is left. `reference` is the same for every attempt at the same refund, so a provider that
+     * de-duplicates on it refuses a resend. Finish with `addRefund({ holdKey })` or `releaseRefundHold`.
+     */
+    async holdRefund(id: string, amount: number, extra: { by?: string } = {}): Promise<{ order: StoredOrder; key: string; reference: string }> {
+      if (!Number.isInteger(amount) || amount <= 0) throw new RangeError("orders: refund amount must be a positive whole number of minor units");
+      const key = newId("rh");
+      let reference = "";
+      const { order } = await change(id, (o) => {
+        const t = now().getTime();
+        if (o.refundHold && t - Date.parse(o.refundHold.at) < REFUND_HOLD_MS) throw new RefundInProgressError(id);
+        if (o.refunded + amount > o.quote.total) throw new RangeError(`orders: refunds would exceed the order total (${o.refunded} + ${amount} > ${o.quote.total})`);
+        reference = `${o.id}R${o.refunds.length + 1}`.replace(/[^A-Za-z0-9]/g, "");
+        o.refundHold = { key, amount, at: new Date(t).toISOString(), reference, ...(extra.by ? { by: extra.by } : {}) };
+        return [];
+      });
+      return { order, key, reference };
+    },
+
+    /** Drops a refund hold (the provider refused, or nothing was sent). No-op when `key` is not the live hold. */
+    async releaseRefundHold(id: string, key: string): Promise<void> {
+      await change(id, (o) => {
+        if (o.refundHold?.key !== key) return null;
+        delete o.refundHold;
+        return [];
+      });
     },
 
     /** Appends a free event (returns, stock warnings) without changing the status. */

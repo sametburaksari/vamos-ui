@@ -300,16 +300,23 @@ export function createReturnRepo(store: DataStore, opts: ReturnRepoOptions) {
      * Records the refund after the provider confirmed it (call `refundV2` / `createPaytrRefund`
      * first). Adds it to the order, whose status becomes refunded or partially_refunded.
      */
-    async markRefunded(id: string, extra: { ref?: string; by?: string; amount?: number } = {}): Promise<ReturnRequest> {
+    async markRefunded(id: string, extra: { ref?: string; by?: string; amount?: number; holdKey?: string } = {}): Promise<ReturnRequest> {
       const cur = await repo.get(id);
       if (!cur) throw new RangeError(`returns: ${id} not found`);
       if (cur.status === "refunded") return cur;
       const amount = extra.amount ?? cur.refundAmount ?? (await amountFor(cur)).total;
+      // Only the request that actually moves the return records the money on the order.
+      let moved = false;
       const ret = await move(id, "refunded", ["approved", "received"], { by: extra.by }, (r) => {
+        moved = true;
         r.refundAmount = amount;
         if (extra.ref) r.refundRef = extra.ref;
       });
-      if (amount > 0) await orders.addRefund(ret.orderId, { amount, returnId: id, ref: extra.ref, by: extra.by, reason: ret.reason });
+      if (!moved) {
+        if (extra.holdKey) await orders.releaseRefundHold(ret.orderId, extra.holdKey);
+        return ret;
+      }
+      if (amount > 0) await orders.addRefund(ret.orderId, { amount, returnId: id, ref: extra.ref, by: extra.by, reason: ret.reason, ...(extra.holdKey ? { holdKey: extra.holdKey } : {}) });
       await emit(ret);
       return ret;
     },

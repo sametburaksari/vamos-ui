@@ -29,7 +29,7 @@
  * four by default; change that with `roles`.
  */
 import { z, ImageRefSchema, type ImageRef } from "@vamos-ui/react/blocks/schema";
-import { DataConflictError, listAll, newId, type DataStore } from "@vamos-ui/react/data";
+import { DataConflictError, listAll, type DataStore } from "@vamos-ui/react/data";
 import {
   getCarrier,
   listCarriers,
@@ -39,6 +39,9 @@ import {
   ORDERS_BY_TIME,
   OrderNotFoundError,
   OrderTransitionError,
+  RefundInProgressError,
+  REFUND_HOLD_MS,
+  quoteStockLines,
   ProductError,
   PRODUCTS,
   availableOf,
@@ -152,6 +155,7 @@ export function toApiError(e: unknown): unknown {
     return new BuilderError("validation_failed", e.message.replace(/^products: /, ""));
   }
   if (e instanceof OrderNotFoundError) return new BuilderError("not_found", "Order not found.");
+  if (e instanceof RefundInProgressError) return new BuilderError("conflict", "A refund for this order is already being sent. Wait a moment, then reload.");
   if (e instanceof OrderTransitionError) return new BuilderError("conflict", `The order cannot go from ${e.from} to ${e.to}.`);
   if (e instanceof DataConflictError) return new BuilderError("conflict", "Someone else changed this in the meantime. Reload and try again.");
   if (e instanceof z.ZodError) return new BuilderError("validation_failed", "Some fields are not valid.", e.issues.map((i) => ({ path: i.path.map(String).join("."), message: i.message })));
@@ -200,7 +204,11 @@ export function commerceAdmin(opts: CommerceAdminOptions = {}): AdminExtension {
     return o;
   };
   const orderVersion = async (s: CommerceServices, id: string) => (await s.store.get("orders", id))?.version ?? 0;
-  const refundable = (o: StoredOrder) => Math.max(0, o.quote.total - o.refunded);
+  /** What is left to refund, minus a refund that is being sent right now. */
+  const refundable = (o: StoredOrder) => {
+    const held = o.refundHold && Date.now() - Date.parse(o.refundHold.at) < REFUND_HOLD_MS ? o.refundHold.amount : 0;
+    return Math.max(0, o.quote.total - o.refunded - held);
+  };
 
   async function resolveImages(c: AdminContext, list: z.infer<typeof ImageInput>[] | undefined): Promise<ImageRef[] | undefined> {
     if (!list) return undefined;
@@ -237,7 +245,12 @@ export function commerceAdmin(opts: CommerceAdminOptions = {}): AdminExtension {
     return map;
   }
 
-  /** Puts paid stock back for lines with tracked SKUs. */
+  const RESTOCKED = "restocked";
+
+  /**
+   * Puts paid stock back once per order, under the same keys checkout reserved (the catalog SKU, else
+   * "productId" / "productId:variantId"); lines that are not tracked are skipped.
+   */
   async function restock(s: CommerceServices, o: StoredOrder, by: string, reason = "cancel") {
     const res = await s.inventory.reservation(o.id);
     if (res?.state === "held") {
@@ -245,16 +258,36 @@ export function commerceAdmin(opts: CommerceAdminOptions = {}): AdminExtension {
       return;
     }
     if (res?.state !== "committed") return;
-    for (const l of o.quote.lines) if (l.sku && (await s.inventory.get(l.sku))) await s.inventory.adjust(l.sku, l.qty, reason, { ref: o.id, by });
+    const latest = (await s.orders.get(o.id)) ?? o;
+    if (latest.timeline.some((e) => e.type === "stock" && e.message === RESTOCKED)) return;
+    await s.orders.log(o.id, "stock", RESTOCKED, by);
+    for (const l of quoteStockLines(o.quote)) if (await s.inventory.get(l.sku)) await s.inventory.adjust(l.sku, l.qty, reason, { ref: o.id, by });
   }
 
-  async function sendRefund(s: CommerceServices, o: StoredOrder, amount: number, o2: { manual?: boolean; reason?: string; ref?: string }) {
+  async function sendRefund(s: CommerceServices, o: StoredOrder, amount: number, o2: { manual?: boolean; reason?: string; ref?: string }, reference: string) {
     if (o2.manual) return { ref: o2.ref };
     const r = s.refunder(o.payment?.provider);
     if (!r) throw fail("bad_request", "No refund connection is set up for this payment provider. Refund outside the store and record it as manual.");
-    const out = await r.refund({ order: o, amount, reference: newId("rfd").replace(/_/g, ""), ...(o2.reason ? { reason: o2.reason } : {}) });
+    const out = await r.refund({ order: o, amount, reference, ...(o2.reason ? { reason: o2.reason } : {}) });
     if (!out.ok) throw fail("bad_request", `The payment provider refused the refund: ${out.error ?? "unknown error"}`);
     return { ref: out.ref };
+  }
+
+  /**
+   * Sends a refund at most once: claims it on the order (compare-and-set) before the provider is
+   * called, so a double click or a retry gets a conflict instead of paying the buyer twice. The hold
+   * is dropped when sending fails; `record` must pass `holdKey` on to `addRefund`.
+   */
+  async function refundOnce<T>(s: CommerceServices, orderId: string, amount: number, by: string, send: (held: StoredOrder, reference: string) => Promise<{ ref?: string }>, record: (sent: { ref?: string }, holdKey: string) => Promise<T>): Promise<T> {
+    const { order: held, key, reference } = await s.orders.holdRefund(orderId, amount, { by });
+    let sent: { ref?: string };
+    try {
+      sent = await send(held, reference);
+    } catch (e) {
+      await s.orders.releaseRefundHold(orderId, key).catch(() => undefined);
+      throw e;
+    }
+    return record(sent, key);
   }
 
   const routes: AdminRoute[] = [
@@ -466,8 +499,18 @@ export function commerceAdmin(opts: CommerceAdminOptions = {}): AdminExtension {
       const cur = await mustOrder(s, c.params.id!);
       if (!PAID_STATUSES.includes(cur.status)) throw fail("conflict", "Only paid orders can be refunded.");
       if (body.amount > refundable(cur)) throw fail("validation_failed", "More than what is left to refund.", "amount");
-      const sent = await sendRefund(s, cur, body.amount, body);
-      const order = await s.orders.addRefund(cur.id, { amount: body.amount, by: actor(c), ...(body.reason ? { reason: body.reason } : {}), ...(sent.ref ? { ref: sent.ref } : {}) });
+      const by = actor(c);
+      const order = await refundOnce(
+        s,
+        cur.id,
+        body.amount,
+        by,
+        async (held, reference) => {
+          if (!PAID_STATUSES.includes(held.status)) throw fail("conflict", "Only paid orders can be refunded.");
+          return sendRefund(s, held, body.amount, body, reference);
+        },
+        (sent, holdKey) => s.orders.addRefund(cur.id, { amount: body.amount, by, holdKey, ...(body.reason ? { reason: body.reason } : {}), ...(sent.ref ? { ref: sent.ref } : {}) }),
+      );
       await c.audit("commerce.order.refund", { type: "order", id: order.id }, { amount: body.amount, manual: !!body.manual });
       return { order, version: await orderVersion(s, order.id) };
     }),
@@ -475,19 +518,32 @@ export function commerceAdmin(opts: CommerceAdminOptions = {}): AdminExtension {
       const body = await c.body(CancelInput);
       const cur = await mustOrder(s, c.params.id!);
       const by = actor(c);
-      const paid = (["paid", "processing", "partially_refunded"] as OrderStatus[]).includes(cur.status);
+      // A partially refunded order counts as paid only while nothing has shipped: after delivery or
+      // a return the goods are with the buyer, so cancelling (and restocking) would be wrong.
+      const shipped = !!(cur.tracking || cur.deliveredAt) || cur.refunds.some((r) => r.returnId);
+      const paid = (["paid", "processing"] as OrderStatus[]).includes(cur.status) || (cur.status === "partially_refunded" && !shipped);
       if (!paid && !ORDER_TRANSITIONS[cur.status].includes("cancelled")) throw fail("conflict", `The order cannot be cancelled while ${cur.status}.`);
       let order: StoredOrder;
       if (paid && body.refund !== false && refundable(cur) > 0) {
         // Money back first; the order ends "refunded" (cancelled and refunded).
         const amount = refundable(cur);
-        let ref: string | undefined;
-        const r = s.refunder(cur.payment?.provider);
-        if (!body.manual && r?.cancel && cur.refunded === 0) {
-          const out = await r.cancel({ order: cur, ...(body.reason ? { reason: body.reason } : {}) });
-          ref = out.ok ? out.ref : (await sendRefund(s, cur, amount, { reason: body.reason ?? "cancel" })).ref;
-        } else ref = (await sendRefund(s, cur, amount, { ...body, reason: body.reason ?? "cancel" })).ref;
-        order = await s.orders.addRefund(cur.id, { amount, by, reason: body.reason ?? "cancel", ...(ref ? { ref } : {}) });
+        const reason = body.reason ?? "cancel";
+        order = await refundOnce(
+          s,
+          cur.id,
+          amount,
+          by,
+          async (held, reference) => {
+            const r = s.refunder(held.payment?.provider);
+            if (!body.manual && r?.cancel && held.refunded === 0) {
+              const out = await r.cancel({ order: held, ...(body.reason ? { reason: body.reason } : {}) });
+              if (out.ok) return { ref: out.ref };
+              return sendRefund(s, held, amount, { reason }, reference);
+            }
+            return sendRefund(s, held, amount, { ...body, reason }, reference);
+          },
+          (sent, holdKey) => s.orders.addRefund(cur.id, { amount, by, reason, holdKey, ...(sent.ref ? { ref: sent.ref } : {}) }),
+        );
         order = await s.orders.log(cur.id, "status", `cancelled${body.reason ? `: ${body.reason}` : ""}`, by);
       } else {
         order = await s.orders.transition(cur.id, "cancelled", { by, ...(body.reason ? { message: body.reason } : {}) });
@@ -580,8 +636,23 @@ export function commerceAdmin(opts: CommerceAdminOptions = {}): AdminExtension {
       const order = await mustOrder(s, ret.orderId);
       const amount = body.amount ?? ret.refundAmount ?? 0;
       if (amount > refundable(order)) throw fail("validation_failed", "More than what is left to refund.", "amount");
-      const sent: { ref?: string } = amount > 0 ? await sendRefund(s, order, amount, { ...body, reason: ret.reason }) : {};
-      const done = await repo.markRefunded(ret.id, { by: actor(c), amount, ...(sent.ref ? { ref: sent.ref } : {}) });
+      const by = actor(c);
+      const done =
+        amount > 0
+          ? await refundOnce(
+              s,
+              order.id,
+              amount,
+              by,
+              async (held, reference) => {
+                // Re-read under the hold: a parallel request may have refunded this return already.
+                const again = await repo.get(ret.id);
+                if (!again || again.status === "refunded") throw fail("conflict", "This return was already refunded.");
+                return sendRefund(s, held, amount, { ...body, reason: ret.reason }, reference);
+              },
+              (sent, holdKey) => repo.markRefunded(ret.id, { by, amount, holdKey, ...(sent.ref ? { ref: sent.ref } : {}) }),
+            )
+          : await repo.markRefunded(ret.id, { by, amount });
       await c.audit("commerce.return.refund", { type: "return", id: ret.id }, { amount, manual: !!body.manual });
       return done;
     }),

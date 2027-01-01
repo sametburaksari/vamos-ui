@@ -1,6 +1,6 @@
 import { memoryStore } from "../data/memory";
 import type { OrderSnapshot, PaidOrder } from "./order";
-import { canTransition, createOrderRepo, dataOrderStore, ORDER_STATUSES, ORDER_TRANSITIONS, OrderTransitionError, type OrderChange } from "./orders";
+import { canTransition, createOrderRepo, dataOrderStore, ORDER_STATUSES, ORDER_TRANSITIONS, OrderTransitionError, REFUND_HOLD_MS, RefundInProgressError, type OrderChange } from "./orders";
 import type { Quote } from "./pricing";
 
 const quote: Quote = {
@@ -91,6 +91,44 @@ describe("orders", () => {
     await expect(orders.addRefund("VB-1", { amount: 600_00 })).rejects.toThrow(/exceed/);
     const done = await orders.addRefund("VB-1", { amount: 500_00, ref: "r-3" });
     expect([done.status, done.refunded, done.refunds.length]).toEqual(["refunded", 680_00, 3]);
+  });
+
+  it("a refund hold lets one refund through at a time, keeps its reference on retry and expires", async () => {
+    let t = Date.parse("2026-12-01T10:00:00Z");
+    const orders = createOrderRepo(memoryStore(), { now: () => new Date(t) });
+    await orders.recordPayment(paid(snap("VB-1", "2026-12-01T10:00:00.000Z")));
+    const tries = await Promise.allSettled(Array.from({ length: 4 }, () => orders.holdRefund("VB-1", 100_00)));
+    const won = tries.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+    expect(won).toHaveLength(1);
+    for (const r of tries) if (r.status === "rejected") expect(r.reason).toBeInstanceOf(RefundInProgressError);
+
+    await orders.releaseRefundHold("VB-1", "someone-else"); // not the live hold: ignored
+    await expect(orders.holdRefund("VB-1", 100_00)).rejects.toBeInstanceOf(RefundInProgressError);
+    await orders.releaseRefundHold("VB-1", won[0]!.key);
+    const second = await orders.holdRefund("VB-1", 100_00);
+    expect(second.reference).toBe(won[0]!.reference);
+
+    t += REFUND_HOLD_MS; // the request died: the hold no longer blocks
+    const third = await orders.holdRefund("VB-1", 100_00);
+    const done = await orders.addRefund("VB-1", { amount: 100_00, holdKey: third.key });
+    expect(done.refundHold).toBeUndefined();
+    expect((await orders.holdRefund("VB-1", 580_00)).reference).not.toBe(third.reference);
+    await expect(orders.holdRefund("VB-1", 0)).rejects.toBeInstanceOf(RangeError);
+  });
+
+  it("a payment that arrives after the unpaid order was cancelled reopens it once; a refunded one stays closed", async () => {
+    const orders = createOrderRepo(memoryStore());
+    const s = snap("VB-1", "2026-12-01T10:00:00.000Z");
+    await orders.createPending(s);
+    await orders.transition("VB-1", "cancelled");
+    const late = await Promise.all([orders.recordPayment(paid(s)), orders.recordPayment(paid(s))]);
+    expect(late.filter((r) => r.created)).toHaveLength(1);
+    const o = (await orders.get("VB-1"))!;
+    expect(o).toMatchObject({ status: "paid", payment: { paymentId: "pay-1" } });
+    expect(o.cancelledAt).toBeUndefined();
+    await orders.addRefund("VB-1", { amount: quote.total });
+    expect((await orders.recordPayment(paid(s))).created).toBe(false);
+    expect((await orders.get("VB-1"))!.status).toBe("refunded");
   });
 
   it("notes are internal; lookup needs the right email and hides notes", async () => {

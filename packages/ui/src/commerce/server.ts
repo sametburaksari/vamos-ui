@@ -54,6 +54,8 @@ export {
   canTransition,
   OrderTransitionError,
   OrderNotFoundError,
+  RefundInProgressError,
+  REFUND_HOLD_MS,
   ORDER_STATUSES,
   ORDER_TRANSITIONS,
   ORDERS,

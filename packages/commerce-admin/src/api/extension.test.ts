@@ -9,16 +9,18 @@ import type { PaymentRefunder } from "./refunders";
 
 const CRON = "cron-secret-cron-secret-0123";
 
-function fakeRefunder(provider = "iyzico", o: { fail?: boolean } = {}) {
+function fakeRefunder(provider = "iyzico", o: { fail?: boolean; slow?: boolean } = {}) {
   const calls: { kind: "refund" | "cancel"; order: string; amount?: number }[] = [];
   const r: PaymentRefunder = {
     provider,
     async refund({ order, amount }) {
       calls.push({ kind: "refund", order: order.id, amount });
+      if (o.slow) await new Promise((r) => setTimeout(r, 25));
       return o.fail ? { ok: false, error: "Insufficient balance" } : { ok: true, ref: `ref-${calls.length}` };
     },
     async cancel({ order }) {
       calls.push({ kind: "cancel", order: order.id });
+      if (o.slow) await new Promise((r) => setTimeout(r, 25));
       return { ok: true, ref: `void-${order.id}` };
     },
   };
@@ -180,6 +182,58 @@ describe("commerceAdmin API", () => {
     expect(await failOf(env.client.request("POST", "/commerce/orders/ORD-3/refund", { amount: 1000 }))).toMatchObject({ status: 400, message: expect.stringMatching(/No refund connection/) });
   });
 
+  it("parallel refunds, cancels and return refunds reach the provider once; a refused refund can be retried", async () => {
+    const slow = fakeRefunder("iyzico", { slow: true });
+    const env = await boot({ refunders: [slow.r] });
+    const product = await seedProduct(env.client);
+    const catalog = await storeCatalog(env.store);
+    const q = priceCart(catalog, [{ productId: product.id, variantId: product.variants[1]!.id, qty: 2 }]);
+    if (!q.ok) throw new Error("price");
+    const inventory = createInventory(env.store, { now: env.now });
+    const orders = createOrderRepo(env.store, { now: env.now });
+    const pay = async (id: string) => {
+      await inventory.reserve([{ sku: "SHIRT-M-SAND", qty: 2 }], id);
+      await orders.recordPayment(paidOrder(id, q.quote, env.now().toISOString()));
+      await inventory.commit(id);
+    };
+    const twice = async (path: string, body: unknown) => (await Promise.all([failOf(env.client.request("POST", path, body)), failOf(env.client.request("POST", path, body))])).map((r) => r.status).sort();
+
+    await pay("ORD-A");
+    expect(await twice("/commerce/orders/ORD-A/refund", { amount: 100_00 })).toEqual([200, 409]);
+    expect(slow.calls).toEqual([{ kind: "refund", order: "ORD-A", amount: 100_00 }]);
+    expect((await orders.get("ORD-A"))!).toMatchObject({ refunded: 100_00 });
+    expect((await orders.get("ORD-A"))!.refundHold).toBeUndefined();
+
+    await pay("ORD-B");
+    slow.calls.length = 0;
+    expect(await twice("/commerce/orders/ORD-B/cancel", {})).toEqual([200, 409]);
+    expect(slow.calls).toEqual([{ kind: "cancel", order: "ORD-B" }]);
+    expect((await inventory.get("SHIRT-M-SAND"))?.onHand).toBe(3); // 5 - 2 (ORD-A); ORD-B put back once
+
+    await pay("ORD-C");
+    await orders.setTracking("ORD-C", { carrier: "yurtici", number: "111" });
+    await orders.transition("ORD-C", "delivered");
+    const ret = await env.client.request<{ id: string }>("POST", "/commerce/returns", { orderId: "ORD-C", lines: [{ lineIndex: 0, qty: 1 }], reason: "size" });
+    await env.client.request("POST", `/commerce/returns/${ret.id}/approve`, {});
+    await env.client.request("POST", `/commerce/returns/${ret.id}/receive`, {});
+    slow.calls.length = 0;
+    await twice(`/commerce/returns/${ret.id}/refund`, {});
+    expect(slow.calls).toHaveLength(1);
+    expect((await orders.get("ORD-C"))!.refunds).toHaveLength(1);
+    // Delivered goods are with the buyer: a partly refunded order cannot be cancelled and restocked.
+    expect(await failOf(env.client.request("POST", "/commerce/orders/ORD-C/cancel", {}))).toMatchObject({ status: 409 });
+    expect(slow.calls).toHaveLength(1);
+
+    // The provider refuses: the hold is dropped, so the next attempt is not blocked.
+    const down = fakeRefunder("iyzico", { fail: true });
+    const env2 = await boot({ refunders: [down.r] });
+    const orders2 = createOrderRepo(env2.store, { now: env2.now });
+    await orders2.recordPayment(paidOrder("ORD-D", q.quote, env2.now().toISOString()));
+    for (let i = 0; i < 2; i++) expect(await failOf(env2.client.request("POST", "/commerce/orders/ORD-D/refund", { amount: 10_00 }))).toMatchObject({ status: 400 });
+    expect(down.calls).toHaveLength(2);
+    expect((await orders2.get("ORD-D"))!).toMatchObject({ refunded: 0, status: "paid" });
+  });
+
   it("enforces permissions: editors are refused, shop managers get the store", async () => {
     const env = await boot();
     await env.client.users.invite({ email: "editor@shop.example", name: "Ece", role: "editor" });
@@ -304,7 +358,7 @@ describe("commerceAdmin API", () => {
     const inventory = createInventory(env.store, { now: env.now });
     const orders = createOrderRepo(env.store, { now: env.now });
     await orders.createPending({ v: 1, id: "ORD-P", createdAt: env.now().toISOString(), locale: "en", quote: q.quote, buyer: paidOrder("x", q.quote, "").buyer });
-    await inventory.reserve([{ sku: "SHIRT-M-INK", qty: 1 }], "ORD-P", 3600 * 4);
+    await inventory.reserve([{ sku: "SHIRT-M-INK", qty: 1 }], "ORD-P", 3600 * 5);
     pulledOrders = [{ externalId: "B-900", marketplace: "bazaar", order: paidOrder("MP-900", q.quote, env.now().toISOString()) }];
 
     const cron = (headers: Record<string, string>) => env.api(new Request(`${ORIGIN}/admin/api/commerce/cron`, { headers }));
@@ -313,7 +367,7 @@ describe("commerceAdmin API", () => {
     // POST needs the CSRF header like every write; GET with a bearer token is what Vercel Cron sends.
     expect((await env.api(new Request(`${ORIGIN}/admin/api/commerce/cron`, { method: "POST", headers: { "x-commerce-cron-secret": CRON } }))).status).toBe(403);
 
-    env.tick(2 * 3600_000); // past the 60-minute payment window
+    env.tick(4 * 3600_000); // past the 180-minute payment window
     const res = await cron({ authorization: `Bearer ${CRON}` });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { staleOrders: string[]; marketplaces: Record<string, { created: number; pushed: number }>; invoices: { issued: number } };
@@ -341,7 +395,7 @@ describe("commerceAdmin API", () => {
     const s = await env.client.request<{ settings: Record<string, unknown> }>("GET", "/commerce/settings");
     await env.client.request("PUT", "/commerce/settings", { settings: { ...s.settings, invoices: { autoIssue: true } } });
     await orders.recordPayment(paidOrder("ORD-9", q.quote, env.now().toISOString()));
-    env.tick(2 * 3600_000);
+    env.tick(4 * 3600_000);
     const again = (await (await cron({ "x-commerce-cron-secret": CRON })).json()) as { invoices: { issued: number; refreshed: number } };
     expect(again.invoices).toMatchObject({ issued: 1, refreshed: 1 });
     expect(issued).toEqual(["MP-900", "ORD-9"]);
