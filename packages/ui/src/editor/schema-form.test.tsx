@@ -75,4 +75,28 @@ describe("SchemaForm", () => {
     fireEvent.click(within(container).getByRole("button", { name: "Starter" }));
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it("widgets.image picks every image, nested in groups and lists too; without it images are groups", () => {
+    const team = z.object({
+      cover: f.image({ label: "Cover" }).optional(),
+      people: f.list(f.group({ name: f.text(), photo: f.image({ label: "Photo" }).optional() }), { itemLabel: "Person {n}" }),
+    });
+    const value = { cover: { src: "/a.jpg", width: 10, height: 10, decorative: true }, people: [{ name: "Ada", photo: { src: "/b.jpg", width: 10, height: 10, decorative: true } }] };
+    const onChange = vi.fn();
+    const Picker = ({ id, value: v, onChange: set }: { id: string; value: unknown; onChange: (v: unknown) => void }) => (
+      <button type="button" id={id} data-testid="picker" onClick={() => set({ src: "/picked.jpg", width: 1, height: 1, decorative: true })}>
+        {(v as { src?: string } | undefined)?.src ?? "empty"}
+      </button>
+    );
+    const { unmount } = render(<SchemaForm schema={team} value={value} onChange={onChange} widgets={{ image: Picker as never }} locale="en" />);
+    const pickers = screen.getAllByTestId("picker");
+    expect(pickers.map((p) => p.textContent)).toEqual(["/a.jpg", "/b.jpg"]);
+    fireEvent.click(pickers[1]!);
+    expect(onChange.mock.calls.at(-1)![0].people[0].photo.src).toBe("/picked.jpg");
+    unmount();
+
+    render(<SchemaForm schema={team} value={value} onChange={() => {}} locale="en" />);
+    expect(screen.queryByTestId("picker")).toBeNull();
+    expect(screen.getAllByRole("group", { name: /Cover|Photo/ }).length).toBeGreaterThanOrEqual(2);
+  });
 });

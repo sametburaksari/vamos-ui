@@ -1,0 +1,159 @@
+/* layout — container / columns / column and the widget blocks (registry-layout). Tokens only.
+   Responsive through container queries: every `.vb-layout` root (a .vb-section) is a query
+   container; `.vb-layout-items` lays out by that root's width. Custom properties carry counts
+   (`--cols*`, `--span*`, `--tpl`) so any number works without generating classes.
+   Unlayered on purpose (like the rhythm overrides in blocks.css): nested layout boxes must beat
+   the layered `.vb-section` padding and "same tone" seam rules. */
+
+/* ------------------------------------------------------------------ nested boxes */
+
+.vb-section[data-nested] {
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+  scroll-margin-top: calc(var(--topbar-h, 0px) + 1rem);
+}
+.vb-section[data-nested][data-boxed] {
+  padding: var(--vb-box-pad, clamp(1.25rem, 0.75rem + 2.5cqi, 2.5rem));
+}
+.vb-section[data-nested][data-surface="surface"] { border: 1px solid var(--surface-border); }
+.vb-section[data-widget] { --vb-rhythm: 0.5; }
+
+/* ------------------------------------------------------------------ items */
+
+.vb-layout-items {
+  --vb-gap: 1.5rem;
+  box-sizing: border-box;
+  gap: var(--vb-gap);
+  min-inline-size: 0;
+}
+.vb-layout-items[data-gap="none"] { --vb-gap: 0px; }
+.vb-layout-items[data-gap="xs"] { --vb-gap: 0.5rem; }
+.vb-layout-items[data-gap="sm"] { --vb-gap: 1rem; }
+.vb-layout-items[data-gap="md"] { --vb-gap: 1.5rem; }
+.vb-layout-items[data-gap="lg"] { --vb-gap: var(--gutter, 2rem); }
+.vb-layout-items[data-gap="xl"] { --vb-gap: calc(var(--gutter, 2rem) * 2); }
+
+.vb-layout-items[data-min-height="sm"] { min-block-size: 20rem; }
+.vb-layout-items[data-min-height="md"] { min-block-size: 32rem; }
+.vb-layout-items[data-min-height="lg"] { min-block-size: 44rem; }
+.vb-layout-items[data-min-height="screen"] { min-block-size: calc(100svh - var(--topbar-h, 0px)); }
+
+/* stack */
+.vb-layout-items[data-layout="stack"] { display: flex; flex-direction: column; align-items: stretch; }
+.vb-layout-items[data-layout="stack"][data-align="start"] { align-items: flex-start; }
+.vb-layout-items[data-layout="stack"][data-align="center"] { align-items: center; text-align: center; }
+.vb-layout-items[data-layout="stack"][data-align="end"] { align-items: flex-end; text-align: end; }
+.vb-layout-items[data-layout="stack"][data-align="baseline"] { align-items: flex-start; }
+.vb-layout-items[data-layout="stack"][data-justify="center"] { justify-content: center; }
+.vb-layout-items[data-layout="stack"][data-justify="end"] { justify-content: flex-end; }
+.vb-layout-items[data-layout="stack"][data-justify="between"] { justify-content: space-between; }
+/* A shrink-wrapped child that is itself a query container would collapse to zero width. */
+.vb-layout-items[data-layout="stack"]:is([data-align="start"], [data-align="center"], [data-align="end"]) > .vb-layout,
+.vb-layout-items[data-layout="stack"]:is([data-align="start"], [data-align="center"], [data-align="end"]) > [data-block-id] > .vb-layout {
+  align-self: stretch;
+}
+
+/* row */
+.vb-layout-items[data-layout="row"] { display: flex; flex-flow: row wrap; align-items: center; }
+.vb-layout-items[data-layout="row"][data-nowrap] { flex-wrap: nowrap; }
+.vb-layout-items[data-layout="row"][data-align="start"] { align-items: flex-start; }
+.vb-layout-items[data-layout="row"][data-align="end"] { align-items: flex-end; }
+.vb-layout-items[data-layout="row"][data-align="stretch"] { align-items: stretch; }
+.vb-layout-items[data-layout="row"][data-align="baseline"] { align-items: baseline; }
+.vb-layout-items[data-layout="row"][data-justify="center"] { justify-content: center; }
+.vb-layout-items[data-layout="row"][data-justify="end"] { justify-content: flex-end; }
+.vb-layout-items[data-layout="row"][data-justify="between"] { justify-content: space-between; }
+.vb-layout-items[data-layout="row"] > .vb-layout,
+.vb-layout-items[data-layout="row"] > [data-block-id] > .vb-layout {
+  flex: var(--span, 1) 1 0%;
+  min-inline-size: min(100%, 14rem);
+}
+
+/* grid: --cols / --cols-md / --cols-lg equal tracks; columns span --span* tracks */
+.vb-layout-items[data-layout="grid"] {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+  align-items: stretch;
+}
+.vb-layout-items[data-layout="grid"][data-align="start"] { align-items: start; }
+.vb-layout-items[data-layout="grid"][data-align="center"] { align-items: center; }
+.vb-layout-items[data-layout="grid"][data-align="end"] { align-items: end; }
+.vb-layout-items[data-layout="grid"][data-align="baseline"] { align-items: baseline; }
+.vb-layout-items[data-layout="grid"][data-justify="center"] { justify-items: center; }
+.vb-layout-items[data-layout="grid"][data-justify="end"] { justify-items: end; }
+.vb-layout-items[data-layout="grid"] > .vb-column,
+.vb-layout-items[data-layout="grid"] > [data-block-id] > .vb-column {
+  grid-column: span var(--span, 1);
+}
+@container (min-width: 42rem) {
+  .vb-layout-items[data-layout="grid"] { grid-template-columns: repeat(var(--cols-md, var(--cols, 1)), minmax(0, 1fr)); }
+  .vb-layout-items[data-layout="grid"] > .vb-column,
+  .vb-layout-items[data-layout="grid"] > [data-block-id] > .vb-column {
+    grid-column: span var(--span-md, var(--span, 1));
+  }
+}
+@container (min-width: 56rem) {
+  .vb-layout-items[data-layout="grid"] { grid-template-columns: repeat(var(--cols-lg, var(--cols-md, var(--cols, 1))), minmax(0, 1fr)); }
+  .vb-layout-items[data-layout="grid"] > .vb-column,
+  .vb-layout-items[data-layout="grid"] > [data-block-id] > .vb-column {
+    grid-column: span var(--span-lg, var(--span-md, var(--span, 1)));
+  }
+}
+
+/* columns preset: one column when narrow, the --tpl ratio from the breakpoint up */
+.vb-layout-items[data-layout="columns"] { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+.vb-layout-items[data-layout="columns"][data-reverse] { display: flex; flex-direction: column-reverse; }
+.vb-layout-items[data-layout="columns"][data-align="start"] { align-items: start; }
+.vb-layout-items[data-layout="columns"][data-align="center"] { align-items: center; }
+.vb-layout-items[data-layout="columns"][data-align="end"] { align-items: end; }
+@container (min-width: 42rem) {
+  .vb-layout-items[data-layout="columns"][data-bp="md"] { display: grid; grid-template-columns: var(--tpl); }
+}
+@container (min-width: 56rem) {
+  .vb-layout-items[data-layout="columns"][data-bp="lg"] { display: grid; grid-template-columns: var(--tpl); }
+  .vb-column > .vb-layout-items[data-sticky] {
+    position: sticky;
+    inset-block-start: calc(var(--topbar-h, 0px) + 1.5rem);
+  }
+  .vb-column:has(> .vb-layout-items[data-sticky]) { align-self: start; }
+}
+
+/* builder placeholders */
+.vb-layout-empty {
+  display: grid;
+  place-items: center;
+  min-block-size: 6rem;
+  padding: 1rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-ui-sm);
+  color: var(--fg-subtle);
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ widgets */
+
+.vb-spacer { block-size: var(--vb-space, 2rem); flex: none; }
+.vb-spacer[data-size="xs"] { --vb-space: 0.75rem; }
+.vb-spacer[data-size="sm"] { --vb-space: 1.5rem; }
+.vb-spacer[data-size="md"] { --vb-space: 3rem; }
+.vb-spacer[data-size="lg"] { --vb-space: clamp(3rem, 2rem + 4cqi, 6rem); }
+.vb-spacer[data-size="xl"] { --vb-space: clamp(4rem, 2.5rem + 7cqi, 9rem); }
+.vb-spacer[data-rule] { display: grid; align-items: center; }
+.vb-spacer[data-rule]::before { content: ""; block-size: 1px; background: var(--line); }
+
+.vb-widget-align[data-align="center"] { justify-content: center; text-align: center; }
+.vb-widget-align[data-align="end"] { justify-content: flex-end; text-align: end; }
+.vb-widget-align[data-align="stretch"] > * { flex: 1 1 auto; }
+
+.vb-progress-track { block-size: 0.375rem; border-radius: 999px; background: var(--line); overflow: hidden; }
+.vb-progress[data-variant="line"] .vb-progress-track { block-size: 2px; border-radius: 0; }
+.vb-progress-fill { block-size: 100%; inline-size: var(--vb-value, 0%); background: var(--fg); border-radius: inherit; }
+.vb-progress[data-tone="accent"] .vb-progress-fill { background: var(--accent); }
+
+.vb-html-embed { min-inline-size: 0; overflow-wrap: anywhere; }
+.vb-html-embed img { max-inline-size: 100%; block-size: auto; }
+.vb-html-embed iframe { max-inline-size: 100%; border: 0; }
+
+.vb-tab-panel[data-state="inactive"] { display: none; }

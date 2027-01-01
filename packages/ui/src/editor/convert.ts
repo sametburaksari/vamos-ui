@@ -131,6 +131,7 @@ interface ExtraFields {
   schedule?: BlockNode["schedule"];
   anchor?: string;
   variant?: string;
+  label?: string;
 }
 function extraOf(b: BlockNode, skipAnchor = false): ExtraFields | null {
   const e: ExtraFields = {};
@@ -139,6 +140,7 @@ function extraOf(b: BlockNode, skipAnchor = false): ExtraFields | null {
   if (b.schedule) e.schedule = b.schedule;
   if (b.variant) e.variant = b.variant;
   if (b.anchor && !skipAnchor) e.anchor = b.anchor;
+  if (b.label) e.label = b.label;
   return Object.keys(e).length ? e : null;
 }
 function applyExtra(node: BlockNode, extra: unknown): BlockNode {
@@ -151,6 +153,7 @@ function applyExtra(node: BlockNode, extra: unknown): BlockNode {
     ...(e.anchor && !node.anchor ? { anchor: e.anchor } : null),
     ...(e.hidden ? { hidden: true } : null),
     ...(e.schedule ? { schedule: e.schedule } : null),
+    ...(typeof e.label === "string" && e.label ? { label: e.label } : null),
   };
 }
 
@@ -263,6 +266,7 @@ function componentToPM(b: BlockNode): JSONContent {
       schedule: b.schedule ?? null,
       slots: b.slots ?? null,
       content: b.content ?? null,
+      label: b.label ?? null,
     },
   };
 }
@@ -401,6 +405,7 @@ function blockFromPM(n: JSONContent, ctx: FromCtx): BlockNode[] {
         anchor: typeof a.anchor === "string" ? a.anchor : undefined,
         hidden: a.hidden === true ? true : undefined,
         schedule: (a.schedule as BlockNode["schedule"]) ?? undefined,
+        label: typeof a.label === "string" && a.label ? a.label : undefined,
       });
       return [node];
     }

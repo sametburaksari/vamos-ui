@@ -1,0 +1,4 @@
+@import "tailwindcss";
+@import "@vamos-ui/react/styles.css";
+
+@source "../../";

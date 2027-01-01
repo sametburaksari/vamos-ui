@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@import "@vamos-ui/react/styles.css";
+@import "@vamos-ui/builder/react/styles.css";
+@import "@vamos-ui/commerce-admin/react/styles.css";
+
+/* The packages bring their own @source lines; this one covers the site. */
+@source "../../";

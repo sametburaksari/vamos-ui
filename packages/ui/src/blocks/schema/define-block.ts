@@ -78,8 +78,11 @@ export interface BlockDefinitionInput<S extends z.ZodObject = z.ZodObject, V ext
   /** `migrate[n]` upgrades props from version n to n + 1. */
   migrate?: Record<number, (props: any, node: BlockNode) => unknown>;
   supports?: BlockSupports;
-  /** Inserter preview and the fallback for invalid fields. Realistic copy, never lorem ipsum. */
-  preview?: { props?: z.input<S>; variant?: V; image?: string };
+  /**
+   * Inserter preview and the fallback for invalid fields. Realistic copy, never lorem ipsum.
+   * Layout blocks may add `slots`: template children an inserter copies (with fresh ids).
+   */
+  preview?: { props?: z.input<S>; variant?: V; image?: string; slots?: Record<string, BlockNode[]> };
   /** Sample content per variant/locale (AI drafts, docs, empty blocks). */
   examples?: (variant: V, locale: string) => z.input<S>;
   /** JSON-LD for this block; the renderer merges every block into one @graph. */

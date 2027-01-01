@@ -115,3 +115,4 @@ export type { LintIssue, LintIssueInput, LintCode, LintSeverity } from "./lint-t
 // Pure helpers shared with layer 1
 export { parseEmphasis, countEmphasis, stripEmphasis, type EmphasisPart } from "./emphasis";
 export { sanitizeHref, isExternalUrl, linkKindOf, hasEmoji, EMOJI_RE, type LinkKind } from "./safety";
+export { sanitizeHtml, type SanitizeHtmlOptions } from "./sanitize-html";

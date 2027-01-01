@@ -13,6 +13,7 @@
  */
 import * as React from "react";
 import type { OrderBuyer } from "./order";
+import type { Shortage } from "./inventory";
 import { priceCart, type CartIssue, type CartLine, type Catalog, type Quote } from "./pricing";
 
 const MAX_CODE = 64;
@@ -51,6 +52,8 @@ export type CheckoutOutcome =
   | { ok: true; order: string; paymentPageUrl: string }
   | { ok: false; error: "invalid-buyer"; fields: string[] }
   | { ok: false; error: "invalid-cart"; issues: CartIssue[] }
+  /** Stock ran out between adding to the cart and paying (the checkout reserves stock). */
+  | { ok: false; error: "out-of-stock"; shortages: Shortage[] }
   | { ok: false; error: "network" | "payment-unavailable" | "too-large" | "forbidden-origin" | "bad-request" };
 
 const CartContext = /*#__PURE__*/ React.createContext<CartContextValue | null>(null);
@@ -184,6 +187,7 @@ export function CartProvider({ catalog, storageKey = "vb-cart", endpoint = "/api
         }
         if (data.error === "invalid-buyer") return { ok: false, error: "invalid-buyer", fields: (data.fields as string[]) ?? [] };
         if (data.error === "invalid-cart") return { ok: false, error: "invalid-cart", issues: (data.issues as CartIssue[]) ?? [] };
+        if (data.error === "out-of-stock") return { ok: false, error: "out-of-stock", shortages: (data.shortages as Shortage[]) ?? [] };
         const known = ["payment-unavailable", "too-large", "forbidden-origin", "bad-request"] as const;
         return { ok: false, error: known.includes(data.error as (typeof known)[number]) ? (data.error as (typeof known)[number]) : "network" };
       },

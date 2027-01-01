@@ -30,3 +30,7 @@ packages/cli/snapshot/
 
 # release tarballs (scripts/release/check.mjs)
 .release/
+
+# apps/site: local database + media, e2e screenshots for review
+apps/site/.data/
+apps/site/e2e/screens/

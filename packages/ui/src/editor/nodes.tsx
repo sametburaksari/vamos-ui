@@ -19,7 +19,7 @@ import { iconForBlock } from "./items";
 
 // ---------------------------------------------------------------- component block
 
-const COMPONENT_ATTRS = ["blockType", "v", "variant", "props", "theme", "anchor", "hidden", "schedule", "slots", "content"] as const;
+const COMPONENT_ATTRS = ["blockType", "v", "variant", "props", "theme", "anchor", "hidden", "schedule", "slots", "content", "label"] as const;
 
 /** The BlockNode a component-block node stands for. */
 export function blockNodeFromAttrs(attrs: Record<string, unknown>): BlockNode {

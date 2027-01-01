@@ -6,11 +6,16 @@ import { validateNode } from "../blocks/schema/validate";
 import { localize, localizeProps } from "../blocks/schema/localize";
 import { walkFields } from "../blocks/schema/walk";
 import { isCoreTextType } from "../blocks/schema/nodes";
-import type { AnyBlockDefinition, BlockRegistry, BlockRegion } from "../blocks/schema/define-block";
+import type { AnyBlockDefinition, BlockRegistry, BlockRegion, SlotSpec } from "../blocks/schema/define-block";
 import type { BlockNode, VamosDoc } from "../blocks/schema/types";
 import type { LintIssue } from "../blocks/schema/lint-types";
 
-export type PreparedStatus = "ok" | "core" | "unknown" | "invalid" | "newer" | "unrenderable";
+/**
+ * `misplaced`: a valid node inside a slot that does not accept it (`SlotSpec.allow`, `max`, an
+ * undeclared slot, or a non-body block without an allow-list). Kept in the doc, not rendered on
+ * the site; builders show a notice.
+ */
+export type PreparedStatus = "ok" | "core" | "unknown" | "invalid" | "newer" | "unrenderable" | "misplaced";
 
 export interface PreparedQuery {
   /** Resolver name (`f.query("posts")` → "posts"). */
@@ -34,6 +39,10 @@ export interface PreparedNode {
   region: BlockRegion;
   slots: Record<string, PreparedNode[]>;
   queries: PreparedQuery[];
+  /** 0 for a region's own blocks, parent depth + 1 inside a slot. */
+  depth: number;
+  /** The layout block and slot this node sits in (nested nodes only). */
+  parent?: { id: string; type: string; slot: string };
 }
 
 export interface PrepareOptions {
@@ -85,17 +94,20 @@ export function prepareDoc(input: VamosDoc | unknown, opts: PrepareOptions): Pre
   const now = opts.now ?? new Date();
   const { registry, editMode } = opts;
 
-  const prepareNode = (raw: BlockNode, region: BlockRegion): PreparedNode | null => {
+  interface Place {
+    depth: number;
+    parent?: { id: string; type: string; slot: string };
+  }
+
+  const prepareNode = (raw: BlockNode, region: BlockRegion, place: Place = { depth: 0 }): PreparedNode | null => {
     if (!editMode && (raw.hidden || isOutsideSchedule(raw, now))) return null;
     const def = registry.get(raw.type);
-    const base = { replaced: [] as string[], headingLevel: 2 as const, region, queries: [] as PreparedQuery[] };
-    const prepareSlots = (n: BlockNode) =>
-      Object.fromEntries(Object.entries(n.slots ?? {}).map(([k, list]) => [k, list.map((c) => prepareNode(c, region)).filter((c): c is PreparedNode => !!c)]));
+    const base = { replaced: [] as string[], headingLevel: 2 as const, region, queries: [] as PreparedQuery[], depth: place.depth, parent: place.parent };
 
     if (!def) {
       if (isCoreTextType(raw.type)) {
         const node = localize(raw, undefined, { locale, fallback });
-        return { ...base, node, status: "core", props: (raw.props ?? {}) as Record<string, unknown>, slots: prepareSlots(raw) };
+        return { ...base, node, status: "core", props: (raw.props ?? {}) as Record<string, unknown>, slots: prepareSlots(raw, undefined, region, place.depth) };
       }
       report({ severity: "warning", code: "unknown-block", message: `Unknown block type "${raw.type}".`, blockId: raw.id, blockType: raw.type });
       return { ...base, node: raw, status: "unknown", props: {}, slots: {} };
@@ -124,7 +136,47 @@ export function prepareDoc(input: VamosDoc | unknown, opts: PrepareOptions): Pre
       });
 
     const localizedNode = localize({ ...node, props: undefined }, undefined, { locale, fallback });
-    return { ...base, node: { ...localizedNode, props }, def, status, props, replaced: result.replaced, slots: prepareSlots(node), queries };
+    return { ...base, node: { ...localizedNode, props }, def, status, props, replaced: result.replaced, slots: prepareSlots(node, def, region, place.depth), queries };
+  };
+
+  /**
+   * Prepares every slot of a node, one validated node at a time (nested containers → columns →
+   * widgets), and enforces the parent's `SlotSpec`: undeclared slots, types outside `allow` (or
+   * non-body blocks when there is no allow-list) and children past `max` become `misplaced`.
+   */
+  function prepareSlots(n: BlockNode, parentDef: AnyBlockDefinition | undefined, region: BlockRegion, depth: number): Record<string, PreparedNode[]> {
+    const out: Record<string, PreparedNode[]> = {};
+    for (const [slot, list] of Object.entries(n.slots ?? {})) {
+      if (!Array.isArray(list)) continue;
+      const spec: SlotSpec | undefined = parentDef?.slots?.[slot];
+      const where = { blockId: n.id, blockType: n.type };
+      if (parentDef && !spec) report({ severity: "warning", code: "unknown-slot", message: `"${n.type}" has no slot "${slot}".`, ...where });
+      const parent = { id: n.id, type: n.type, slot };
+      const children = list.map((c) => prepareNode(c, region, { depth: depth + 1, parent })).filter((c): c is PreparedNode => !!c);
+      if (parentDef) {
+        let placed = 0;
+        for (const c of children) {
+          const reason = slotRejects(spec, c, slot, n.type, placed);
+          if (reason) {
+            report({ severity: "error", code: "slot-not-allowed", message: reason, blockId: c.node.id, blockType: c.node.type, path: `slots.${slot}` });
+            c.status = "misplaced";
+          } else if (c.status !== "unknown") placed++;
+        }
+        if (spec?.min && placed < spec.min) report({ severity: "warning", code: "slot-min", message: `"${n.type}" needs at least ${spec.min} block(s) in "${spec.label ?? slot}".`, path: `slots.${slot}`, ...where });
+      }
+      out[slot] = children;
+    }
+    return out;
+  }
+
+  const slotRejects = (spec: SlotSpec | undefined, c: PreparedNode, slot: string, parentType: string, placed: number): string | null => {
+    if (c.status === "unknown") return null; // reported already; stays an unknown-block notice
+    if (!spec) return `"${parentType}" has no slot "${slot}".`;
+    const type = c.node.type;
+    if (spec.allow ? !spec.allow.includes(type) : c.def ? c.def.region !== "body" : !isCoreTextType(type))
+      return `"${type}" is not allowed in "${parentType}" › ${spec.label ?? slot}.`;
+    if (spec.max !== undefined && placed >= spec.max) return `"${parentType}" › ${spec.label ?? slot} takes at most ${spec.max} block(s).`;
+    return null;
   };
 
   const prepareList = (list: readonly BlockNode[] | undefined, region: BlockRegion) => (list ?? []).map((n) => prepareNode(n, region)).filter((n): n is PreparedNode => !!n);

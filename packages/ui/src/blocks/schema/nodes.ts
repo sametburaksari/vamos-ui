@@ -38,6 +38,8 @@ export const blockNodeBase = {
   anchor: AnchorSchema.optional(),
   hidden: z.boolean().optional(),
   schedule: ScheduleSchema.optional(),
+  /** Editor-only name; renderers ignore it. */
+  label: z.string().max(80).optional(),
 };
 
 /** Storage-level node schema (any type, props unchecked). */

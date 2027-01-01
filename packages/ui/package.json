@@ -21,6 +21,7 @@
     "./render": "./src/render/index.ts",
     "./blocks": "./src/blocks/index.ts",
     "./blocks/schema": "./src/blocks/schema/index.ts",
+    "./blocks/registry": "./src/blocks/registry.ts",
     "./motion": "./src/motion/index.ts",
     "./form": "./src/form/index.ts",
     "./next": "./src/next/index.ts",
@@ -34,6 +35,10 @@
     "./payments": "./src/payments/index.ts",
     "./commerce": "./src/commerce/index.ts",
     "./commerce/cart": "./src/commerce/cart.tsx",
+    "./commerce/server": "./src/commerce/server.ts",
+    "./data": "./src/data/index.ts",
+    "./data/sqlite": "./src/data/sqlite.ts",
+    "./data/testing": "./src/data/testing.ts",
     "./locale/*": "./src/locales/*.ts",
     "./fonts": "./src/fonts/index.ts"
   },
@@ -46,7 +51,8 @@
   },
   "peerDependencies": {
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "vitest": ">=3"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
@@ -93,6 +99,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",
@@ -111,5 +118,10 @@
     "typescript": "^5.9.3",
     "vitest": "^5.1.0",
     "vitest-axe": "^0.1.0"
+  },
+  "peerDependenciesMeta": {
+    "vitest": {
+      "optional": true
+    }
   }
 }
